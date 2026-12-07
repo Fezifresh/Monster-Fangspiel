@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Monster Quest – English Edition</title>
+<style>
+  :root {
+    --bg-shell: #0b1120;
+    --bg-panel: #111827;
+    --border-gold: #d97706;
+    --border-frame: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #f59e0b;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at top, #1e293b 0%, #090d16 75%);
+    color: var(--text-main);
+    font-family: "Courier New", Courier, monospace;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #app-wrapper {
+    width: 100%;
+    height: 100%;
+    max-width: 920px;
+    max-height: 980px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px;
+    gap: 6px;
+  }
+
+  #screen-frame {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #060911;
+    border: 3px solid var(--border-frame);
+    border-radius: 10px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(251, 191, 36, 0.25);
+    overflow: hidden;
+  }
+
+  canvas#game-canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+  }
+
+  /* Hochlesbares Sans-Serif-Overlay für Lernaufgaben im Kampf & bei Truhen */
+  #edu-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: transparent;
+    pointer-events: none;
+    padding: 10px;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  #edu-overlay.active {
+    display: flex;
+  }
+
+  .edu-card {
+    pointer-events: auto;
+    width: 100%;
+    max-width: 580px;
+    background: rgba(19, 28, 49, 0.96);
+    border: 2px solid #f8fafc;
+    border-radius: 10px;
+    padding: 10px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+    color: #f8fafc;
+  }
+
+  .edu-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fbbf24;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .edu-prompt {
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+
+  .edu-sub {
+    font-size: 13px;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+  }
+
+  .edu-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  @media (max-width: 520px) {
+    .edu-options {
+      grid-template-columns: 1fr;
+    }
+    .edu-prompt {
+      font-size: 16px;
+    }
+  }
+
+  .edu-opt-btn {
+    background: #1e293b;
+    color: #f8fafc;
+    border: 2px solid #475569;
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+  }
+
+  .edu-opt-btn:hover, .edu-opt-btn:active {
+    background: #28364d;
+    border-color: #fbbf24;
+    transform: translateY(-1px);
+  }
+
+  .edu-feedback {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 500;
+  }
+
+  .edu-feedback.good {
+    background: rgba(22, 163, 74, 0.22);
+    border: 1.5px solid #22c55e;
+    color: #dcfce7;
+  }
+
+  .edu-feedback.bad {
+    background: rgba(220, 38, 38, 0.22);
+    border: 1.5px solid #ef4444;
+    color: #fee2e2;
+  }
+
+  /* Bildschirm-Steuerkreuz & Schnellleiste */
+  #controls-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 8px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #334155;
+    border-radius: 10px;
+  }
+
+  #dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 42px);
+    grid-template-rows: repeat(3, 36px);
+    gap: 3px;
+  }
+
+  .dpad-btn {
+    background: linear-gradient(180deg, #334155, #1e293b);
+    border: 1px solid #64748b;
+    border-radius: 7px;
+    color: #f8fafc;
+    font-weight: bold;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #0f172a;
+  }
+
+  .dpad-btn:active, .dpad-btn.pressed {
+    transform: translateY(1px);
+    background: #475569;
+    border-color: #fbbf24;
+  }
+
+  .dpad-center {
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 7px;
+    pointer-events: none;
+  }
+
+  #action-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .ui-pill-btn {
+    background: linear-gradient(180deg, #273549, #172030);
+    color: #f8fafc;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .ui-pill-btn:hover {
+    border-color: #fbbf24;
+    color: #fde047;
+  }
+
+  .ui-pill-btn.gold {
+    background: linear-gradient(180deg, #d97706, #92400e);
+    border-color: #fbbf24;
+    color: #ffffff;
+  }
+
+  /* Modal für Save Export/Import & Reset-Bestätigung */
+  #modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(2, 6, 23, 0.82);
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  #modal-backdrop.active {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 460px;
+    background: #111827;
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 16px;
+    color: #f8fafc;
+  }
+
+  .modal-box h3 {
+    margin: 0 0 8px 0;
+    font-size: 17px;
+    color: #fbbf24;
+  }
+
+  .modal-box textarea {
+    width: 100%;
+    height: 110px;
+    background: #090d16;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: monospace;
+    font-size: 12px;
+    resize: vertical;
+    margin: 8px 0;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .modal-btn {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid #64748b;
+    background: #1e293b;
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .modal-btn.primary {
+    background: #d97706;
+    border-color: #fbbf24;
+  }
+
+  .modal-btn.danger {
+    background: #b91c1c;
+    border-color: #f87171;
+  }
+</style>
+</head>
+<body>
+<div id="app-wrapper">
+  <div id="screen-frame">
+    <canvas id="game-canvas"></canvas>
+    <div id="edu-overlay" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div id="controls-bar">
+    <div id="dpad" aria-label="Steuerkreuz">
+      <div></div>
+      <button class="dpad-btn" data-dir="up" aria-label="Hoch">▲</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="left" aria-label="Links">◀</button>
+      <div class="dpad-center"></div>
+      <button class="dpad-btn" data-dir="right" aria-label="Rechts">▶</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="down" aria-label="Runter">▼</button>
+      <div></div>
+    </div>
+
+    <div id="action-cluster">
+      <button class="ui-pill-btn" id="btn-quick-menu">Menü [M]</button>
+      <button class="ui-pill-btn" id="btn-quick-dex">Dex</button>
+      <button class="ui-pill-btn" id="btn-quick-crystals">Kristalle</button>
+      <button class="ui-pill-btn gold" id="btn-quick-save">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-backdrop">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 1. KONSTANTEN & DATENSTRUKTUREN
+  // =========================================================================
+  const NATIVE_W = 256;
+  const NATIVE_H = 192;
+  const TILE_SIZE = 16;
+  const GRID_W = 38;
+  const GRID_H = 38;
+  const MAX_LEVEL = 50;
+  const MAX_CRYSTAL_TIER = 3;
+  const SAVE_KEY = "monster_quest_english_edition_v4";
+
+  const RARITY_INFO = {
+    common:    { label: "Häufig",        color: "#9ca3af", baseCatch: 75, enemyHp: 1 },
+    uncommon:  { label: "Ungewöhnlich",  color: "#22c55e", baseCatch: 50, enemyHp: 2 },
+    rare:      { label: "Selten",        color: "#3b82f6", baseCatch: 20, enemyHp: 3 },
+    ultrarare: { label: "Extrem selten", color: "#eab308", baseCatch: 5,  enemyHp: 3 }
+  };
+
+  // Hellere, freundliche Abenteuer-Farbpalette in allen 6 Themenwelten
+  const WORLD_THEMES = {
+    meadow:    { name: "Wiese",    trapKey: "goldene_glocke", bgTop: "#60a5fa", bgBot: "#86efac", ground1: "#74c663", ground2: "#62b552", path1: "#dfb97b", path2: "#cfa463", tall: "#3fa34d", obs1: "#2d8a3e", obs2: "#8c5828" },
+    forest:    { name: "Wald",     trapKey: "moosfalle",      bgTop: "#38bdf8", bgBot: "#4ade80", ground1: "#4da858", ground2: "#3e9148", path1: "#b88956", path2: "#9e7142", tall: "#267836", obs1: "#1f692e", obs2: "#6e4321" },
+    beach:     { name: "Strand",   trapKey: "seifenblase",    bgTop: "#38bdf8", bgBot: "#fde68a", ground1: "#f3d58d", ground2: "#e3c274", path1: "#cbd5e1", path2: "#aebbc9", tall: "#4db876", obs1: "#f472b6", obs2: "#0ea5e9" },
+    desert:    { name: "Wüste",    trapKey: "sandfalle",      bgTop: "#fbbf24", bgBot: "#fde68a", ground1: "#e6b85c", ground2: "#d4a448", path1: "#b57c3e", path2: "#9c672e", tall: "#c4963b", obs1: "#c25934", obs2: "#4d9448" },
+    cave:      { name: "Höhle",    trapKey: "taschenlampe",   bgTop: "#3b4c7a", bgBot: "#64748b", ground1: "#64748b", ground2: "#526075", path1: "#8594a8", path2: "#6e7d91", tall: "#38bdf8", obs1: "#475569", obs2: "#22d3ee" },
+    graveyard: { name: "Friedhof", trapKey: "knochenkoeder",  bgTop: "#6366f1", bgBot: "#a5b4fc", ground1: "#6b7699", ground2: "#596385", path1: "#94a3b8", path2: "#7d8ca3", tall: "#8b5cf6", obs1: "#94a3b8", obs2: "#eab308" }
+  };
+
+  function getWorldForSection(section) {
+    if (section <= 3) return "meadow";
+    if (section <= 6) return "forest";
+    if (section <= 9) return "beach";
+    if (section <= 12) return "desert";
+    if (section <= 15) return "cave";
+    return "graveyard";
+  }
+
+  // 6 seltene Kristallfarben (ersetzen die Outfits; max. 3 pro Farbe -> Kristall wird größer)
+  const CRYSTAL_COLORS = [
+    { id: "ruby",     name: "Ruby Crystal",     hex: "#ef4444", light: "#fca5a5", dark: "#991b1b" },
+    { id: "sapphire", name: "Sapphire Crystal", hex: "#3b82f6", light: "#93c5fd", dark: "#1e40af" },
+    { id: "emerald",  name: "Emerald Crystal",  hex: "#10b981", light: "#6ee7b7", dark: "#065f46" },
+    { id: "topaz",    name: "Topaz Crystal",    hex: "#f59e0b", light: "#fcd34d", dark: "#92400e" },
+    { id: "amethyst", name: "Amethyst Crystal", hex: "#a855f7", light: "#d8b4fe", dark: "#6b21a8" },
+    { id: "diamond",  name: "Diamond Crystal",  hex: "#38bdf8", light: "#e0f2fe", dark: "#0369a1" }
+  ];
+
+  // Alle 11 Gegenstände
+  const ITEMS_CATALOG = [
+    { key: "fang_linse",       name: "Fang-Linse",        rarity: "common",   desc: "+5% Fangchance für 1 Versuch." },
+    { key: "prisma_linse",     name: "Prisma-Linse",      rarity: "uncommon", desc: "+15% Fangchance für 1 Versuch." },
+    { key: "moosfalle",        name: "Moosfalle",         rarity: "rare",     maxQty: 3, world: "forest",    desc: "+5% Fangchance bei Waldmonstern (dauerhaft, max. 3)." },
+    { key: "sandfalle",        name: "Sandfalle",         rarity: "rare",     maxQty: 3, world: "desert",    desc: "+5% Fangchance bei Wüstenmonstern (dauerhaft, max. 3)." },
+    { key: "goldene_glocke",   name: "Goldene Glocke",    rarity: "rare",     maxQty: 3, world: "meadow",    desc: "+5% Fangchance bei Wiesenmonstern (dauerhaft, max. 3)." },
+    { key: "seifenblase",      name: "Seifenblase",       rarity: "rare",     maxQty: 3, world: "beach",     desc: "+5% Fangchance bei Strandmonstern (dauerhaft, max. 3)." },
+    { key: "taschenlampe",     name: "Taschenlampe",      rarity: "rare",     maxQty: 3, world: "cave",      desc: "+5% Fangchance bei Höhlenmonstern (dauerhaft, max. 3)." },
+    { key: "knochenkoeder",    name: "Knochenköder",      rarity: "rare",     maxQty: 3, world: "graveyard", desc: "+5% Fangchance bei Friedhofsmonstern (dauerhaft, max. 3)." },
+    { key: "sternenbeere",     name: "Sternenbeere",      rarity: "common",   desc: "Heilt im Kampf 2 LP des eigenen Monsters." },
+    { key: "lvl_kristall",     name: "Lvl-Kristall",      rarity: "common",   desc: "Erhöht das Level eines Monsters um +1 (max. 50)." },
+    { key: "gross_lvl_kristall", name: "Großer Lvl-Kristall", rarity: "uncommon", desc: "Erhöht das Level eines Monsters um +5 (max. 50)." }
+  ];
+
+  // 55 unterschiedliche Monster (Starter 1-3: Coral Spinner, Wave Fox, Clover Ram)
+  const MONSTERS = [
+    { id: 1,  name: "Coral Spinner",  world: "beach",     rarity: "uncommon",  body: "#fb7185", accent: "#fde047", shape: "shell" },
+    { id: 2,  name: "Wave Fox",       world: "meadow",    rarity: "uncommon",  body: "#38bdf8", accent: "#fef08a", shape: "fox" },
+    { id: 3,  name: "Clover Ram",     world: "meadow",    rarity: "uncommon",  body: "#4ade80", accent: "#facc15", shape: "ram" },
+    { id: 4,  name: "Sun Guard",      world: "meadow",    rarity: "common",    body: "#facc15", accent: "#ea580c", shape: "knight" },
+    { id: 5,  name: "Leaf Cap",       world: "meadow",    rarity: "common",    body: "#22c55e", accent: "#bef264", shape: "cap" },
+    { id: 6,  name: "Petal Hop",      world: "meadow",    rarity: "common",    body: "#f472b6", accent: "#4ade80", shape: "bunny" },
+    { id: 7,  name: "Dew Droplet",    world: "meadow",    rarity: "common",    body: "#60a5fa", accent: "#e0f2fe", shape: "blob" },
+    { id: 8,  name: "Meadow Lark",    world: "meadow",    rarity: "common",    body: "#fbbf24", accent: "#ffffff", shape: "bird" },
+    { id: 9,  name: "Breeze Pup",     world: "meadow",    rarity: "rare",      body: "#34d399", accent: "#fde68a", shape: "fox" },
+    { id: 10, name: "Crown Stag",     world: "meadow",    rarity: "ultrarare", body: "#f59e0b", accent: "#86efac", shape: "dragon" },
+
+    { id: 11, name: "Moss Sprout",    world: "forest",    rarity: "common",    body: "#16a34a", accent: "#a3e635", shape: "cap" },
+    { id: 12, name: "Bark Beetle",    world: "forest",    rarity: "common",    body: "#92400e", accent: "#fbbf24", shape: "beetle" },
+    { id: 13, name: "Fern Cub",       world: "forest",    rarity: "common",    body: "#4ade80", accent: "#15803d", shape: "bunny" },
+    { id: 14, name: "Acorn Puff",     world: "forest",    rarity: "common",    body: "#d97706", accent: "#4ade80", shape: "blob" },
+    { id: 15, name: "Owl Whisper",    world: "forest",    rarity: "common",    body: "#a16207", accent: "#fef08a", shape: "bird" },
+    { id: 16, name: "Thorn Lynx",     world: "forest",    rarity: "uncommon",  body: "#10b981", accent: "#f97316", shape: "fox" },
+    { id: 17, name: "Timber Shell",   world: "forest",    rarity: "uncommon",  body: "#78350f", accent: "#4ade80", shape: "shell" },
+    { id: 18, name: "Grove Warden",   world: "forest",    rarity: "rare",      body: "#059669", accent: "#fde047", shape: "knight" },
+    { id: 19, name: "Emerald Wyrm",   world: "forest",    rarity: "ultrarare", body: "#22c55e", accent: "#fef08a", shape: "dragon" },
+
+    { id: 20, name: "Bubble Pop",     world: "beach",     rarity: "common",    body: "#38bdf8", accent: "#e0f2fe", shape: "blob" },
+    { id: 21, name: "Sand Crab",      world: "beach",     rarity: "common",    body: "#fb7185", accent: "#fde047", shape: "beetle" },
+    { id: 22, name: "Gull Wing",      world: "beach",     rarity: "common",    body: "#f8fafc", accent: "#38bdf8", shape: "bird" },
+    { id: 23, name: "Tide Fin",       world: "beach",     rarity: "common",    body: "#0ea5e9", accent: "#bae6fd", shape: "fox" },
+    { id: 24, name: "Pearl Clam",     world: "beach",     rarity: "uncommon",  body: "#f472b6", accent: "#ffffff", shape: "shell" },
+    { id: 25, name: "Reef Horn",      world: "beach",     rarity: "uncommon",  body: "#2dd4bf", accent: "#fbbf24", shape: "ram" },
+    { id: 26, name: "Surf Knight",    world: "beach",     rarity: "rare",      body: "#0284c7", accent: "#fde047", shape: "knight" },
+    { id: 27, name: "Tidal Leviathan",world: "beach",     rarity: "ultrarare", body: "#06b6d4", accent: "#fef08a", shape: "dragon" },
+
+    { id: 28, name: "Sand Crumb",     world: "desert",    rarity: "common",    body: "#eab308", accent: "#fef08a", shape: "blob" },
+    { id: 29, name: "Dune Hopper",    world: "desert",    rarity: "common",    body: "#f59e0b", accent: "#fde68a", shape: "bunny" },
+    { id: 30, name: "Cactus Spike",   world: "desert",    rarity: "common",    body: "#22c55e", accent: "#fde047", shape: "cap" },
+    { id: 31, name: "Scarab Gold",    world: "desert",    rarity: "common",    body: "#ca8a04", accent: "#38bdf8", shape: "beetle" },
+    { id: 32, name: "Mirage Fox",     world: "desert",    rarity: "uncommon",  body: "#fb923c", accent: "#fef08a", shape: "fox" },
+    { id: 33, name: "Sun Ram",        world: "desert",    rarity: "uncommon",  body: "#facc15", accent: "#dc2626", shape: "ram" },
+    { id: 34, name: "Oasis Falcon",   world: "desert",    rarity: "rare",      body: "#ea580c", accent: "#fde047", shape: "bird" },
+    { id: 35, name: "Solar Drake",    world: "desert",    rarity: "ultrarare", body: "#f97316", accent: "#fef08a", shape: "dragon" },
+
+    { id: 36, name: "Cave Troll",     world: "cave",      rarity: "uncommon",  body: "#64748b", accent: "#22d3ee", shape: "knight" },
+    { id: 37, name: "Pebble Mite",    world: "cave",      rarity: "common",    body: "#94a3b8", accent: "#cbd5e1", shape: "blob" },
+    { id: 38, name: "Glow Shroom",    world: "cave",      rarity: "common",    body: "#38bdf8", accent: "#a5f3fc", shape: "cap" },
+    { id: 39, name: "Crystal Bat",    world: "cave",      rarity: "common",    body: "#818cf8", accent: "#e0e7ff", shape: "bird" },
+    { id: 40, name: "Ore Beetle",     world: "cave",      rarity: "common",    body: "#475569", accent: "#38bdf8", shape: "beetle" },
+    { id: 41, name: "Flint Bunny",    world: "cave",      rarity: "uncommon",  body: "#cbd5e1", accent: "#f472b6", shape: "bunny" },
+    { id: 42, name: "Geode Shell",    world: "cave",      rarity: "uncommon",  body: "#a855f7", accent: "#67e8f9", shape: "shell" },
+    { id: 43, name: "Magma Hound",    world: "cave",      rarity: "rare",      body: "#ef4444", accent: "#fde047", shape: "fox" },
+    { id: 44, name: "Prism Dragon",   world: "cave",      rarity: "ultrarare", body: "#6366f1", accent: "#67e8f9", shape: "dragon" },
+
+    { id: 45, name: "Lantern Ghost",  world: "graveyard", rarity: "uncommon",  body: "#c4b5fd", accent: "#fde047", shape: "ghost" },
+    { id: 46, name: "Wisp Puff",      world: "graveyard", rarity: "common",    body: "#93c5fd", accent: "#fef08a", shape: "ghost" },
+    { id: 47, name: "Gloom Bat",      world: "graveyard", rarity: "common",    body: "#6366f1", accent: "#e9d5ff", shape: "bird" },
+    { id: 48, name: "Bone Hopper",    world: "graveyard", rarity: "common",    body: "#e2e8f0", accent: "#a78bfa", shape: "bunny" },
+    { id: 49, name: "Cinder Cap",     world: "graveyard", rarity: "common",    body: "#a78bfa", accent: "#f472b6", shape: "cap" },
+    { id: 50, name: "Crypt Ram",      world: "graveyard", rarity: "uncommon",  body: "#818cf8", accent: "#fde047", shape: "ram" },
+    { id: 51, name: "Misty Shell",    world: "graveyard", rarity: "uncommon",  body: "#94a3b8", accent: "#c4b5fd", shape: "shell" },
+    { id: 52, name: "Dusk Hound",     world: "graveyard", rarity: "rare",      body: "#7c3aed", accent: "#38bdf8", shape: "fox" },
+    { id: 53, name: "Phantom Guard",  world: "graveyard", rarity: "rare",      body: "#4f46e5", accent: "#fde047", shape: "knight" },
+    { id: 54, name: "Moon Wisp",      world: "graveyard", rarity: "rare",      body: "#a855f7", accent: "#fef08a", shape: "ghost" },
+    { id: 55, name: "Astral Wyrm",    world: "graveyard", rarity: "ultrarare", body: "#c084fc", accent: "#fde047", shape: "dragon" }
+  ];
+
+  // Alle 15 englischen Fragen für Truhenaufgaben
+  const CHEST_QUESTIONS = [
+    {
+      q: "Where are you from?",
+      deGoal: "Frage nach der Herkunft („Woher kommst du?“)",
+      answers: ["I'm from Germany.", "I'm ten years old.", "My name is Leo.", "I like pizza."],
+      correctAnswer: "I'm from Germany.",
+      explain: "„Where are you from?“ fragt nach dem Herkunftsort – passend ist „I'm from Germany.“."
+    },
+    {
+      q: "What is your favorite color?",
+      deGoal: "Frage nach der Lieblingsfarbe",
+      answers: ["My favorite color is blue.", "I have two brothers.", "I get up at seven.", "I play football."],
+      correctAnswer: "My favorite color is blue.",
+      explain: "Auf „What is your favorite color?“ antwortet man mit einer Farbe, z. B. „My favorite color is blue.“."
+    },
+    {
+      q: "How old are you?",
+      deGoal: "Frage nach dem Alter („Wie alt bist du?“)",
+      answers: ["I'm eleven years old.", "I live in a house.", "It's a dog.", "I read books."],
+      correctAnswer: "I'm eleven years old.",
+      explain: "„How old are you?“ fragt nach dem Alter („I'm eleven years old.“)."
+    },
+    {
+      q: "What is your name?",
+      deGoal: "Frage nach dem Namen („Wie heißt du?“)",
+      answers: ["My name is Mia.", "I'm from London.", "I'm fine, thanks.", "I like apples."],
+      correctAnswer: "My name is Mia.",
+      explain: "„What is your name?“ erfragt den Namen: „My name is Mia.“."
+    },
+    {
+      q: "Do you have any brothers or sisters?",
+      deGoal: "Frage nach Geschwistern",
+      answers: ["Yes, I have one brother.", "My favorite subject is art.", "I go to bed at nine.", "It's sunny today."],
+      correctAnswer: "Yes, I have one brother.",
+      explain: "Auf „Do you have any brothers or sisters?“ antwortet man mit Geschwistern, z. B. „Yes, I have one brother.“."
+    },
+    {
+      q: "What is your favorite animal?",
+      deGoal: "Frage nach dem Lieblingstier",
+      answers: ["My favorite animal is the cat.", "I eat bread for breakfast.", "I live in a town.", "My surname is Weber."],
+      correctAnswer: "My favorite animal is the cat.",
+      explain: "„What is your favorite animal?“ fragt nach dem Lieblingstier („My favorite animal is the cat.“)."
+    },
+    {
+      q: "What is your favorite food?",
+      deGoal: "Frage nach dem Lieblingsessen",
+      answers: ["My favorite food is spaghetti.", "I ride my bike.", "I have a hamster.", "Monday is my favorite day."],
+      correctAnswer: "My favorite food is spaghetti.",
+      explain: "„What is your favorite food?“ fragt nach dem Essen („My favorite food is spaghetti.“)."
+    },
+    {
+      q: "What is your favorite subject?",
+      deGoal: "Frage nach dem Lieblingsfach in der Schule",
+      answers: ["My favorite subject is English.", "I drink milk.", "I'm twelve.", "I watch movies."],
+      correctAnswer: "My favorite subject is English.",
+      explain: "Ein „subject“ ist ein Schulfach – passend ist „My favorite subject is English.“."
+    },
+    {
+      q: "Do you have a pet?",
+      deGoal: "Frage nach einem Haustier",
+      answers: ["Yes, I have a hamster.", "I'm from Austria.", "I get up at half past six.", "I like swimming."],
+      correctAnswer: "Yes, I have a hamster.",
+      explain: "Ein „pet“ ist ein Haustier, z. B. „Yes, I have a hamster.“."
+    },
+    {
+      q: "What do you like to do?",
+      deGoal: "Frage nach Freizeitaktivitäten („Was machst du gern?“)",
+      answers: ["I like to play football.", "My name is Ben.", "I'm nine years old.", "My favorite color is green."],
+      correctAnswer: "I like to play football.",
+      explain: "„What do you like to do?“ fragt nach Tätigkeiten/Hobbys wie „I like to play football.“."
+    },
+    {
+      q: "What is your favorite sport?",
+      deGoal: "Frage nach der Lieblingssportart",
+      answers: ["My favorite sport is swimming.", "I have one sister.", "I eat cheese.", "I live in a flat."],
+      correctAnswer: "My favorite sport is swimming.",
+      explain: "„What is your favorite sport?“ fragt nach einer Sportart („My favorite sport is swimming.“)."
+    },
+    {
+      q: "What time do you get up?",
+      deGoal: "Frage nach der Aufstehzeit („Wann stehst du auf?“)",
+      answers: ["I get up at seven o'clock.", "My favorite animal is a horse.", "I'm from Switzerland.", "I like music."],
+      correctAnswer: "I get up at seven o'clock.",
+      explain: "„What time do you get up?“ fragt nach der Uhrzeit beim Aufstehen („I get up at seven o'clock.“)."
+    },
+    {
+      q: "What do you eat for breakfast?",
+      deGoal: "Frage nach dem Frühstück",
+      answers: ["I eat bread and cheese.", "I play basketball.", "My name is Lena.", "I'm ten."],
+      correctAnswer: "I eat bread and cheese.",
+      explain: "„What do you eat for breakfast?“ fragt nach dem Frühstück („I eat bread and cheese.“)."
+    },
+    {
+      q: "What is your favorite day of the week?",
+      deGoal: "Frage nach dem Lieblingswochentag",
+      answers: ["My favorite day is Friday.", "I have a dog.", "I drink water.", "I'm from Berlin."],
+      correctAnswer: "My favorite day is Friday.",
+      explain: "Ein Wochentag wie „Friday“ passt auf „What is your favorite day of the week?“."
+    },
+    {
+      q: "What is your favorite movie?",
+      deGoal: "Frage nach dem Lieblingsfilm",
+      answers: ["My favorite movie is an adventure film.", "I get up at eight.", "I have two sisters.", "I eat an apple."],
+      correctAnswer: "My favorite movie is an adventure film.",
+      explain: "„What is your favorite movie?“ fragt nach einem Film („My favorite movie is an adventure film.“)."
+    }
+  ];
+
+  // Alle 179 englischen Vokabeln aus der Vorgabe
+  const VOCAB_LIST = [
+    ["surname", "Nachname"],
+    ["age", "Alter"],
+    ["birthday", "Geburtstag"],
+    ["address", "Adresse"],
+    ["town", "Stadt"],
+    ["country", "Land"],
+    ["language", "Sprache"],
+    ["family", "Familie"],
+    ["friend", "Freund / Freundin"],
+    ["child", "Kind"],
+    ["boy", "Junge"],
+    ["girl", "Mädchen"],
+    ["people", "Menschen"],
+    ["person", "Person"],
+    ["nice", "nett"],
+    ["friendly", "freundlich"],
+    ["happy", "glücklich"],
+    ["to live", "wohnen / leben"],
+    ["to come from", "aus … kommen"],
+    ["hobby", "Hobby"],
+    ["free time", "Freizeit"],
+    ["sport", "Sport"],
+    ["football", "Fußball"],
+    ["basketball", "Basketball"],
+    ["swimming", "Schwimmen"],
+    ["dancing", "Tanzen"],
+    ["music", "Musik"],
+    ["song", "Lied"],
+    ["guitar", "Gitarre"],
+    ["game", "Spiel"],
+    ["computer game", "Computerspiel"],
+    ["to play", "spielen"],
+    ["to read", "lesen"],
+    ["to watch", "anschauen"],
+    ["to listen", "zuhören / anhören"],
+    ["to sing", "singen"],
+    ["to dance", "tanzen"],
+    ["to ride a bike", "Fahrrad fahren"],
+    ["to meet friends", "Freunde treffen"],
+    ["school", "Schule"],
+    ["classroom", "Klassenzimmer"],
+    ["lesson", "Unterrichtsstunde"],
+    ["subject", "Schulfach"],
+    ["teacher", "Lehrer / Lehrerin"],
+    ["pupil", "Schüler / Schülerin"],
+    ["classmate", "Mitschüler / Mitschülerin"],
+    ["book", "Buch"],
+    ["exercise book", "Schulheft"],
+    ["pencil", "Bleistift"],
+    ["pen", "Kugelschreiber"],
+    ["ruler", "Lineal"],
+    ["school bag", "Schulranzen"],
+    ["desk", "Schultisch"],
+    ["chair", "Stuhl"],
+    ["board", "Tafel"],
+    ["homework", "Hausaufgaben"],
+    ["question", "Frage"],
+    ["answer", "Antwort"],
+    ["to learn", "lernen"],
+    ["pet", "Haustier"],
+    ["dog", "Hund"],
+    ["cat", "Katze"],
+    ["rabbit", "Kaninchen"],
+    ["hamster", "Hamster"],
+    ["bird", "Vogel"],
+    ["horse", "Pferd"],
+    ["fish", "Fisch"],
+    ["animal", "Tier"],
+    ["to feed", "füttern"],
+    ["body", "Körper"],
+    ["head", "Kopf"],
+    ["face", "Gesicht"],
+    ["eye", "Auge"],
+    ["ear", "Ohr"],
+    ["nose", "Nase"],
+    ["mouth", "Mund"],
+    ["hand", "Hand"],
+    ["arm", "Arm"],
+    ["leg", "Bein"],
+    ["food", "Essen / Lebensmittel"],
+    ["drink", "Getränk"],
+    ["breakfast", "Frühstück"],
+    ["lunch", "Mittagessen"],
+    ["dinner", "Abendessen"],
+    ["bread", "Brot"],
+    ["cheese", "Käse"],
+    ["sandwich", "Sandwich"],
+    ["apple", "Apfel"],
+    ["banana", "Banane"],
+    ["orange", "Orange"],
+    ["vegetables", "Gemüse"],
+    ["potato", "Kartoffel"],
+    ["tomato", "Tomate"],
+    ["chicken", "Hähnchen"],
+    ["rice", "Reis"],
+    ["water", "Wasser"],
+    ["milk", "Milch"],
+    ["hungry", "hungrig"],
+    ["thirsty", "durstig"],
+    ["mother", "Mutter"],
+    ["father", "Vater"],
+    ["sister", "Schwester"],
+    ["brother", "Bruder"],
+    ["parents", "Eltern"],
+    ["grandmother", "Großmutter"],
+    ["grandfather", "Großvater"],
+    ["home", "Zuhause"],
+    ["house", "Haus"],
+    ["flat", "Wohnung"],
+    ["room", "Zimmer"],
+    ["kitchen", "Küche"],
+    ["bedroom", "Schlafzimmer"],
+    ["bathroom", "Badezimmer"],
+    ["morning", "Morgen"],
+    ["afternoon", "Nachmittag"],
+    ["evening", "Abend"],
+    ["to get up", "aufstehen"],
+    ["to go to bed", "ins Bett gehen"],
+    ["to help", "helfen"],
+    ["town", "Stadt"],
+    ["street", "Straße"],
+    ["shop", "Geschäft"],
+    ["supermarket", "Supermarkt"],
+    ["park", "Park"],
+    ["library", "Bibliothek"],
+    ["station", "Bahnhof"],
+    ["bus stop", "Bushaltestelle"],
+    ["cinema", "Kino"],
+    ["swimming pool", "Schwimmbad"],
+    ["shop assistant", "Verkäufer / Verkäuferin"],
+    ["money", "Geld"],
+    ["price", "Preis"],
+    ["pound", "Pfund"],
+    ["pound coin", "Pfundmünze"],
+    ["to buy", "kaufen"],
+    ["to sell", "verkaufen"],
+    ["to pay", "bezahlen"],
+    ["cheap", "billig / günstig"],
+    ["expensive", "teuer"],
+    ["best friend", "bester Freund / beste Freundin"],
+    ["friendship", "Freundschaft"],
+    ["together", "zusammen"],
+    ["funny", "lustig"],
+    ["clever", "schlau"],
+    ["kind", "freundlich / lieb"],
+    ["shy", "schüchtern"],
+    ["helpful", "hilfsbereit"],
+    ["quiet", "ruhig"],
+    ["loud", "laut"],
+    ["tall", "groß"],
+    ["short", "klein / kurz"],
+    ["young", "jung"],
+    ["old", "alt"],
+    ["hair", "Haare"],
+    ["long", "lang"],
+    ["short hair", "kurze Haare"],
+    ["glasses", "Brille"],
+    ["to talk", "sprechen"],
+    ["to laugh", "lachen"],
+    ["job", "Beruf / Arbeit"],
+    ["work", "Arbeit"],
+    ["doctor", "Arzt / Ärztin"],
+    ["teacher", "Lehrer / Lehrerin"],
+    ["farmer", "Bauer / Bäuerin"],
+    ["police officer", "Polizist / Polizistin"],
+    ["shop assistant", "Verkäufer / Verkäuferin"],
+    ["cook", "Koch / Köchin"],
+    ["driver", "Fahrer / Fahrerin"],
+    ["artist", "Künstler / Künstlerin"],
+    ["computer", "Computer"],
+    ["mobile phone", "Handy"],
+    ["tablet", "Tablet"],
+    ["television", "Fernseher"],
+    ["radio", "Radio"],
+    ["website", "Internetseite"],
+    ["message", "Nachricht"],
+    ["photo", "Foto"],
+    ["to send", "senden / schicken"],
+    ["to use", "benutzen"]
+  ];
+
+  // =========================================================================
+  // 2. SPIELZUSTAND & SPEICHERFUNKTIONEN
+  // =========================================================================
+  function createDefaultState() {
+    const crystals = {};
+    const activeCrystals = {};
+    for (const c of CRYSTAL_COLORS) {
+      crystals[c.id] = 0;
+      activeCrystals[c.id] = true;
+    }
+    const items = {};
+    for (const it of ITEMS_CATALOG) {
+      items[it.key] = (it.key === "fang_linse" || it.key === "sternenbeere") ? 2 : 0;
+    }
+    return {
+      started: false,
+      starterSelection: 1, // 1: Coral Spinner, 2: Wave Fox, 3: Clover Ram
+      loop: 1,
+      section: 1,
+      px: 4 * TILE_SIZE,
+      py: 30 * TILE_SIZE,
+      dir: "right",
+      team: [],
+      companionIndex: 0,
+      dex: {},
+      items,
+      crystals,
+      activeCrystals,
+      openedChests: {},
+      defeatedBosses: {}
+    };
+  }
+
+  let state = createDefaultState();
+
+  function saveGame() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function validateAndNormalizeState(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const base = createDefaultState();
+    base.started = Boolean(raw.started);
+    base.starterSelection = [1, 2, 3].includes(Number(raw.starterSelection)) ? Number(raw.starterSelection) : 1;
+    base.loop = Math.max(1, Math.min(99, Number(raw.loop) || 1));
+    base.section = Math.max(1, Math.min(18, Number(raw.section) || 1));
+    base.px = Math.max(0, Math.min((GRID_W - 1) * TILE_SIZE, Number(raw.px) || 4 * TILE_SIZE));
+    base.py = Math.max(0, Math.min((GRID_H - 1) * TILE_SIZE, Number(raw.py) || 30 * TILE_SIZE));
+    base.dir = ["up", "down", "left", "right"].includes(raw.dir) ? raw.dir : "right";
+
+    if (Array.isArray(raw.team) && raw.team.length > 0) {
+      base.team = raw.team
+        .filter(m => m && MONSTERS.some(x => x.id === Number(m.monsterId)))
+        .slice(0, 6)
+        .map(m => ({
+          monsterId: Number(m.monsterId),
+          level: Math.max(1, Math.min(MAX_LEVEL, Number(m.level) || 1))
+        }));
+    }
+    if (base.team.length === 0 && base.started) {
+      base.team = [{ monsterId: base.starterSelection, level: 5 }];
+    }
+    base.companionIndex = Math.max(0, Math.min(Math.max(0, base.team.length - 1), Number(raw.companionIndex) || 0));
+
+    if (raw.dex && typeof raw.dex === "object") {
+      for (const k of Object.keys(raw.dex)) {
+        const id = Number(k);
+        if (MONSTERS.some(x => x.id === id)) {
+          base.dex[id] = {
+            caughtCount: Math.max(1, Number(raw.dex[k].caughtCount) || 1),
+            bestLevel: Math.max(1, Math.min(MAX_LEVEL, Number(raw.dex[k].bestLevel) || 1))
+          };
+        }
+      }
+    }
+
+    if (raw.items && typeof raw.items === "object") {
+      for (const it of ITEMS_CATALOG) {
+        const val = Math.max(0, Number(raw.items[it.key]) || 0);
+        base.items[it.key] = it.maxQty ? Math.min(it.maxQty, val) : Math.min(99, val);
+      }
+    }
+
+    if (raw.crystals && typeof raw.crystals === "object") {
+      for (const c of CRYSTAL_COLORS) {
+        base.crystals[c.id] = Math.max(0, Math.min(MAX_CRYSTAL_TIER, Number(raw.crystals[c.id]) || 0));
+      }
+    }
+
+    if (raw.activeCrystals && typeof raw.activeCrystals === "object") {
+      for (const c of CRYSTAL_COLORS) {
+        base.activeCrystals[c.id] = raw.activeCrystals[c.id] !== false;
+      }
+    }
+
+    if (raw.openedChests && typeof raw.openedChests === "object") {
+      base.openedChests = raw.openedChests;
+    }
+    if (raw.defeatedBosses && typeof raw.defeatedBosses === "object") {
+      base.defeatedBosses = raw.defeatedBosses;
+    }
+
+    return base;
+  }
+
+  function loadGame() {
+    try {
+      const rawStr = localStorage.getItem(SAVE_KEY);
+      if (!rawStr) return false;
+      const parsed = JSON.parse(rawStr);
+      const valid = validateAndNormalizeState(parsed);
+      if (!valid) return false;
+      state = valid;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function resetProgress() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (e) {}
+    state = createDefaultState();
+    mode = "title";
+    battleState = null;
+    chestState = null;
+    closeEduOverlay();
+    closeModal();
+  }
+
+  // =========================================================================
+  // 3. PIXEL-ART-ENGINE (256x192, NEAREST-NEIGHBOR, KEINE EXTERNEN ASSETS)
+  // =========================================================================
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = NATIVE_W;
+  canvas.height = NATIVE_H;
+  ctx.imageSmoothingEnabled = false;
+
+  function makeOffscreen(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    return { c, g };
+  }
+
+  // Kompakte Pixel-Bitmap-Schrift (5x7 Glyphen) für Overworld, Menüs & Startbildschirm
+  const FONT_5X7 = {
+    "A": ["01110","10001","10001","11111","10001","10001","10001"],
+    "B": ["11110","10001","10001","11110","10001","10001","11110"],
+    "C": ["01111","10000","10000","10000","10000","10000","01111"],
+    "D": ["11110","10001","10001","10001","10001","10001","11110"],
+    "E": ["11111","10000","10000","11110","10000","10000","11111"],
+    "F": ["11111","10000","10000","11110","10000","10000","10000"],
+    "G": ["01111","10000","10000","10111","10001","10001","01111"],
+    "H": ["10001","10001","10001","11111","10001","10001","10001"],
+    "I": ["11111","00100","00100","00100","00100","00100","11111"],
+    "J": ["00111","00010","00010","00010","10010","10010","01100"],
+    "K": ["10001","10010","10100","11000","10100","10010","10001"],
+    "L": ["10000","10000","10000","10000","10000","10000","11111"],
+    "M": ["10001","11011","10101","10101","10001","10001","10001"],
+    "N": ["10001","11001","10101","10011","10001","10001","10001"],
+    "O": ["01110","10001","10001","10001","10001","10001","01110"],
+    "P": ["11110","10001","10001","11110","10000","10000","10000"],
+    "Q": ["01110","10001","10001","10001","10101","10010","01101"],
+    "R": ["11110","10001","10001","11110","10100","10010","10001"],
+    "S": ["01111","10000","10000","01110","00001","00001","11110"],
+    "T": ["11111","00100","00100","00100","00100","00100","00100"],
+    "U": ["10001","10001","10001","10001","10001","10001","01110"],
+    "V": ["10001","10001","10001","10001","10001","01010","00100"],
+    "W": ["10001","10001","10001","10101","10101","11011","10001"],
+    "X": ["10001","10001","01010","00100","01010","10001","10001"],
+    "Y": ["10001","10001","01010","00100","00100","00100","00100"],
+    "Z": ["11111","00001","00010","00100","01000","10000","11111"],
+    "Ä": ["01010","01110","10001","10001","11111","10001","10001"],
+    "Ö": ["01010","01110","10001","10001","10001","10001","01110"],
+    "Ü": ["01010","10001","10001","10001","10001","10001","01110"],
+    "ß": ["01110","10001","10001","11110","10001","10001","11110"],
+    "0": ["01110","10011","10101","10101","11001","10001","01110"],
+    "1": ["00100","01100","00100","00100","00100","00100","01110"],
+    "2": ["01110","10001","00001","00110","01000","10000","11111"],
+    "3": ["11110","00001","00001","01110","00001","00001","11110"],
+    "4": ["00010","00110","01010","10010","11111","00010","00010"],
+    "5": ["11111","10000","11110","00001","00001","10001","01110"],
+    "6": ["01110","10000","10000","11110","10001","10001","01110"],
+    "7": ["11111","00001","00010","00100","01000","01000","01000"],
+    "8": ["01110","10001","10001","01110","10001","10001","01110"],
+    "9": ["01110","10001","10001","01111","00001","00001","01110"],
+    ":": ["00000","00100","00100","00000","00100","00100","00000"],
+    ".": ["00000","00000","00000","00000","00000","00100","00100"],
+    ",": ["00000","00000","00000","00000","00100","00100","01000"],
+    "!": ["00100","00100","00100","00100","00100","00000","00100"],
+    "?": ["01110","10001","00010","00100","00100","00000","00100"],
+    "-": ["00000","00000","00000","11111","00000","00000","00000"],
+    "+": ["00000","00100","00100","11111","00100","00100","00000"],
+    "/": ["00001","00010","00010","00100","01000","01000","10000"],
+    "(": ["00010","00100","01000","01000","01000","00100","00010"],
+    ")": ["01000","00100","00010","00010","00010","00100","01000"],
+    "%": ["11001","11010","00100","01000","01011","10011","00000"],
+    "–": ["00000","00000","00000","11111","00000","00000","00000"],
+    " ": ["00000","00000","00000","00000","00000","00000","00000"]
+  };
+
+  function drawText(str, x, y, color = "#ffffff", scale = 1, shadow = "#0f172a") {
+    const upper = String(str).toUpperCase();
+    let cx = Math.round(x);
+    const cy = Math.round(y);
+    for (let i = 0; i < upper.length; i++) {
+      const ch = upper[i];
+      const glyph = FONT_5X7[ch] || FONT_5X7[" "];
+      for (let row = 0; row < 7; row++) {
+        const line = glyph[row];
+        for (let col = 0; col < 5; col++) {
+          if (line[col] === "1") {
+            const px = cx + col * scale;
+            const py = cy + row * scale;
+            if (shadow) {
+              ctx.fillStyle = shadow;
+              ctx.fillRect(px + 1, py + 1, scale, scale);
+            }
+            ctx.fillStyle = color;
+            ctx.fillRect(px, py, scale, scale);
+          }
+        }
+      }
+      cx += 6 * scale;
+    }
+  }
+
+  function drawTextCentered(str, centerX, y, color = "#ffffff", scale = 1, shadow = "#0f172a") {
+    const w = String(str).length * 6 * scale - scale;
+    drawText(str, Math.round(centerX - w / 2), y, color, scale, shadow);
+  }
+
+  function drawPanel(x, y, w, h, fill = "#111827", borderOuter = "#0f172a", borderInner = "#475569") {
+    ctx.fillStyle = borderOuter;
+    ctx.fillRect(x, y, w, h);
+    if (borderInner) {
+      ctx.fillStyle = borderInner;
+      ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    }
+    ctx.fillStyle = fill;
+    ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  }
+
+  // Cache für Tilesets, Truhen, Logo, Kapsel & Item-Icons
+  const spriteCache = {
+    tiles: {},
+    chestItemClosed: null,
+    chestItemOpen: null,
+    chestCrystalClosed: null,
+    chestCrystalOpen: null,
+    logoCapsule: null,
+    itemIcons: {},
+    monsters: {}
+  };
+
+  function buildTilesets() {
+    for (const wKey of Object.keys(WORLD_THEMES)) {
+      const th = WORLD_THEMES[wKey];
+
+      // 0: Boden (hell & lebendig mit feinen Gräsern/Sandkörnern/Steinen)
+      const floor = makeOffscreen(16, 16);
+      floor.g.fillStyle = th.ground1;
+      floor.g.fillRect(0, 0, 16, 16);
+      floor.g.fillStyle = th.ground2;
+      floor.g.fillRect(3, 4, 2, 2);
+      floor.g.fillRect(11, 10, 2, 2);
+      floor.g.fillRect(8, 2, 1, 1);
+
+      // 1: Weg
+      const path = makeOffscreen(16, 16);
+      path.g.fillStyle = th.path1;
+      path.g.fillRect(0, 0, 16, 16);
+      path.g.fillStyle = th.path2;
+      path.g.fillRect(2, 3, 2, 1);
+      path.g.fillRect(10, 8, 3, 1);
+      path.g.fillRect(6, 13, 2, 1);
+
+      // 2: Hohes Gras / Begegnungsfeld
+      const tall = makeOffscreen(16, 16);
+      tall.g.drawImage(floor.c, 0, 0);
+      tall.g.fillStyle = th.tall;
+      for (let gx = 1; gx <= 12; gx += 4) {
+        for (let gy = 2; gy <= 11; gy += 5) {
+          tall.g.fillRect(gx, gy + 2, 3, 3);
+          tall.g.fillRect(gx, gy, 1, 2);
+          tall.g.fillRect(gx + 2, gy + 1, 1, 1);
+        }
+      }
+
+      // 3: Hindernis 1 (Laubbaum / Koralle / Kaktus / Kristall / Grabstein)
+      const obs = makeOffscreen(16, 16);
+      obs.g.drawImage(floor.c, 0, 0);
+      if (wKey === "meadow" || wKey === "forest") {
+        obs.g.fillStyle = "#5c3618";
+        obs.g.fillRect(6, 10, 4, 5);
+        obs.g.fillStyle = th.obs1;
+        obs.g.fillRect(2, 3, 12, 8);
+        obs.g.fillRect(4, 1, 8, 11);
+        obs.g.fillStyle = wKey === "meadow" ? "#52c45c" : "#389c4a";
+        obs.g.fillRect(4, 3, 5, 4);
+      } else if (wKey === "beach") {
+        obs.g.fillStyle = "#f472b6";
+        obs.g.fillRect(4, 4, 3, 10);
+        obs.g.fillRect(9, 6, 3, 8);
+        obs.g.fillRect(3, 7, 10, 3);
+        obs.g.fillStyle = "#fbcfe8";
+        obs.g.fillRect(4, 4, 2, 2);
+        obs.g.fillRect(9, 6, 2, 2);
+      } else if (wKey === "desert") {
+        obs.g.fillStyle = "#4d9448";
+        obs.g.fillRect(6, 2, 4, 13);
+        obs.g.fillRect(3, 6, 3, 4);
+        obs.g.fillRect(10, 5, 3, 4);
+        obs.g.fillStyle = "#fde047";
+        obs.g.fillRect(7, 3, 1, 1);
+        obs.g.fillRect(9, 8, 1, 1);
+      } else if (wKey === "cave") {
+        obs.g.fillStyle = "#475569";
+        obs.g.fillRect(2, 5, 12, 10);
+        obs.g.fillStyle = "#22d3ee";
+        obs.g.fillRect(5, 2, 3, 8);
+        obs.g.fillRect(9, 4, 3, 7);
+        obs.g.fillStyle = "#cffafe";
+        obs.g.fillRect(6, 3, 1, 3);
+      } else {
+        obs.g.fillStyle = "#94a3b8";
+        obs.g.fillRect(4, 3, 8, 12);
+        obs.g.fillRect(5, 2, 6, 1);
+        obs.g.fillStyle = "#475569";
+        obs.g.fillRect(7, 5, 2, 6);
+        obs.g.fillRect(5, 7, 6, 2);
+      }
+
+      // 8: Zweite Hindernis-/Baumvariante (Nadelbaum / Palmenbusch / Felsblock / Säule / Laterne)
+      const obs2 = makeOffscreen(16, 16);
+      obs2.g.drawImage(floor.c, 0, 0);
+      if (wKey === "meadow" || wKey === "forest") {
+        obs2.g.fillStyle = "#5c3618";
+        obs2.g.fillRect(6, 11, 4, 4);
+        obs2.g.fillStyle = "#1f692e";
+        obs2.g.fillRect(5, 1, 6, 4);
+        obs2.g.fillRect(3, 5, 10, 4);
+        obs2.g.fillRect(2, 9, 12, 3);
+        obs2.g.fillStyle = "#45b052";
+        obs2.g.fillRect(6, 2, 3, 2);
+        obs2.g.fillRect(4, 6, 4, 2);
+      } else if (wKey === "beach") {
+        obs2.g.fillStyle = "#38bdf8";
+        obs2.g.fillRect(3, 5, 10, 8);
+        obs2.g.fillStyle = "#bae6fd";
+        obs2.g.fillRect(5, 6, 6, 3);
+      } else if (wKey === "desert") {
+        obs2.g.fillStyle = "#c25934";
+        obs2.g.fillRect(3, 6, 10, 8);
+        obs2.g.fillStyle = "#f59e0b";
+        obs2.g.fillRect(4, 5, 8, 3);
+      } else if (wKey === "cave") {
+        obs2.g.fillStyle = "#c084fc";
+        obs2.g.fillRect(6, 2, 4, 12);
+        obs2.g.fillStyle = "#f3e8ff";
+        obs2.g.fillRect(7, 3, 2, 5);
+      } else {
+        obs2.g.fillStyle = "#785826";
+        obs2.g.fillRect(7, 4, 2, 11);
+        obs2.g.fillStyle = "#fde047";
+        obs2.g.fillRect(5, 2, 6, 4);
+      }
+
+      // 4: Wasser
+      const water = makeOffscreen(16, 16);
+      water.g.fillStyle = "#38bdf8";
+      water.g.fillRect(0, 0, 16, 16);
+      water.g.fillStyle = "#7dd3fc";
+      water.g.fillRect(2, 4, 5, 1);
+      water.g.fillRect(9, 11, 5, 1);
+
+      // 5: Hauswand
+      const wall = makeOffscreen(16, 16);
+      wall.g.fillStyle = "#fef3c7";
+      wall.g.fillRect(0, 0, 16, 16);
+      wall.g.fillStyle = "#92400e";
+      wall.g.fillRect(0, 14, 16, 2);
+      wall.g.fillStyle = "#38bdf8";
+      wall.g.fillRect(5, 4, 6, 6);
+      wall.g.fillStyle = "#ffffff";
+      wall.g.fillRect(6, 5, 2, 2);
+
+      // 6: Dach
+      const roof = makeOffscreen(16, 16);
+      roof.g.fillStyle = "#ef4444";
+      roof.g.fillRect(0, 0, 16, 16);
+      roof.g.fillStyle = "#b91c1c";
+      roof.g.fillRect(0, 6, 16, 2);
+      roof.g.fillRect(0, 12, 16, 2);
+
+      // 7: Tür
+      const door = makeOffscreen(16, 16);
+      door.g.fillStyle = "#fef3c7";
+      door.g.fillRect(0, 0, 16, 16);
+      door.g.fillStyle = "#78350f";
+      door.g.fillRect(4, 3, 8, 13);
+      door.g.fillStyle = "#fbbf24";
+      door.g.fillRect(10, 9, 1, 2);
+
+      spriteCache.tiles[wKey] = { floor: floor.c, path: path.c, tall: tall.c, obs: obs.c, obs2: obs2.c, water: water.c, wall: wall.c, roof: roof.c, door: door.c };
+    }
+  }
+
+  function buildChestsAndIcons() {
+    // Item-Truhe (geschlossen & offen)
+    const icClosed = makeOffscreen(16, 16);
+    icClosed.g.fillStyle = "#78350f";
+    icClosed.g.fillRect(2, 4, 12, 10);
+    icClosed.g.fillStyle = "#b45309";
+    icClosed.g.fillRect(3, 5, 10, 3);
+    icClosed.g.fillStyle = "#fbbf24";
+    icClosed.g.fillRect(2, 8, 12, 2);
+    icClosed.g.fillRect(7, 7, 2, 4);
+
+    const icOpen = makeOffscreen(16, 16);
+    icOpen.g.fillStyle = "#451a03";
+    icOpen.g.fillRect(2, 6, 12, 8);
+    icOpen.g.fillStyle = "#fbbf24";
+    icOpen.g.fillRect(4, 7, 8, 2);
+    icOpen.g.fillStyle = "#92400e";
+    icOpen.g.fillRect(2, 9, 12, 5);
+
+    // Kristall-Truhe (geschlossen & offen)
+    const ccClosed = makeOffscreen(16, 16);
+    ccClosed.g.fillStyle = "#1e1b4b";
+    ccClosed.g.fillRect(2, 4, 12, 10);
+    ccClosed.g.fillStyle = "#6366f1";
+    ccClosed.g.fillRect(3, 5, 10, 3);
+    ccClosed.g.fillStyle = "#38bdf8";
+    ccClosed.g.fillRect(6, 7, 4, 4);
+    ccClosed.g.fillStyle = "#e0f2fe";
+    ccClosed.g.fillRect(7, 8, 2, 2);
+
+    const ccOpen = makeOffscreen(16, 16);
+    ccOpen.g.fillStyle = "#0f172a";
+    ccOpen.g.fillRect(2, 6, 12, 8);
+    ccOpen.g.fillStyle = "#38bdf8";
+    ccOpen.g.fillRect(5, 7, 6, 2);
+    ccOpen.g.fillStyle = "#4338ca";
+    ccOpen.g.fillRect(2, 9, 12, 5);
+
+    spriteCache.chestItemClosed = icClosed.c;
+    spriteCache.chestItemOpen = icOpen.c;
+    spriteCache.chestCrystalClosed = ccClosed.c;
+    spriteCache.chestCrystalOpen = ccOpen.c;
+
+    // Kristall-Logo für Startbildschirm (Diamant-/Kristall-Kapsel mit goldenem Rahmen)
+    const logo = makeOffscreen(24, 24);
+    logo.g.fillStyle = "#fbbf24";
+    logo.g.fillRect(9, 1, 6, 22);
+    logo.g.fillRect(6, 4, 12, 16);
+    logo.g.fillStyle = "#38bdf8";
+    logo.g.fillRect(10, 3, 4, 8);
+    logo.g.fillStyle = "#f472b6";
+    logo.g.fillRect(10, 13, 4, 8);
+    logo.g.fillStyle = "#fef08a";
+    logo.g.fillRect(9, 10, 6, 4);
+    logo.g.fillStyle = "#ffffff";
+    logo.g.fillRect(11, 11, 2, 2);
+    spriteCache.logoCapsule = logo.c;
+
+    // 12x12 Icons für alle 11 Gegenstände
+    for (const it of ITEMS_CATALOG) {
+      const o = makeOffscreen(12, 12);
+      const g = o.g;
+      if (it.key.includes("linse")) {
+        g.fillStyle = it.key === "prisma_linse" ? "#a855f7" : "#38bdf8";
+        g.fillRect(2, 2, 8, 8);
+        g.fillStyle = "#e0f2fe";
+        g.fillRect(4, 4, 3, 3);
+      } else if (it.key === "sternenbeere") {
+        g.fillStyle = "#f43f5e";
+        g.fillRect(2, 3, 8, 7);
+        g.fillStyle = "#22c55e";
+        g.fillRect(5, 1, 2, 2);
+        g.fillStyle = "#fde047";
+        g.fillRect(4, 5, 2, 2);
+      } else if (it.key.includes("kristall")) {
+        g.fillStyle = it.key === "gross_lvl_kristall" ? "#f59e0b" : "#34d399";
+        g.fillRect(5, 1, 2, 10);
+        g.fillRect(3, 3, 6, 6);
+        g.fillStyle = "#ffffff";
+        g.fillRect(4, 4, 2, 2);
+      } else {
+        // Gebietsfallen / Glocken / Köder
+        const colMap = {
+          moosfalle: "#22c55e",
+          sandfalle: "#eab308",
+          goldene_glocke: "#fbbf24",
+          seifenblase: "#38bdf8",
+          taschenlampe: "#facc15",
+          knochenkoeder: "#e2e8f0"
+        };
+        g.fillStyle = colMap[it.key] || "#38bdf8";
+        g.fillRect(2, 2, 8, 8);
+        g.fillStyle = "#0f172a";
+        g.fillRect(4, 4, 4, 4);
+      }
+      spriteCache.itemIcons[it.key] = o.c;
+    }
+  }
+
+  // Individuelle 24x24 Monster-Sprites mit klaren Silhouetten & Level-Details
+  function getMonsterSprite(monsterId, level = 1, animFrame = 0) {
+    const stage = level >= 30 ? 2 : (level >= 15 ? 1 : 0);
+    const key = `${monsterId}_${stage}_${animFrame}`;
+    if (spriteCache.monsters[key]) return spriteCache.monsters[key];
+
+    const m = MONSTERS.find(x => x.id === monsterId) || MONSTERS[0];
+    const { c, g } = makeOffscreen(24, 24);
+    const bob = animFrame === 1 ? -1 : 0;
+
+    // Schatten unter dem Monster
+    g.fillStyle = "rgba(15, 23, 42, 0.35)";
+    g.fillRect(6, 20, 12, 3);
+
+    const outline = "#1e293b";
+    const body = m.body;
+    const acc = m.accent;
+
+    // Grundsilhouette je nach Archetyp + Variation durch monsterId
+    if (m.shape === "dragon") {
+      // Flügel & Schwanz
+      g.fillStyle = outline;
+      g.fillRect(2, 6 + bob, 5, 7);
+      g.fillRect(17, 6 + bob, 5, 7);
+      g.fillRect(7, 4 + bob, 10, 15);
+      g.fillStyle = acc;
+      g.fillRect(3, 7 + bob, 3, 5);
+      g.fillRect(18, 7 + bob, 3, 5);
+      g.fillStyle = body;
+      g.fillRect(8, 5 + bob, 8, 13);
+      if (stage >= 1) {
+        g.fillStyle = "#fde047";
+        g.fillRect(9, 2 + bob, 2, 3);
+        g.fillRect(13, 2 + bob, 2, 3);
+      }
+    } else if (m.shape === "fox") {
+      // Ohren & buschiger Schweif
+      g.fillStyle = outline;
+      g.fillRect(6, 3 + bob, 3, 4);
+      g.fillRect(15, 3 + bob, 3, 4);
+      g.fillRect(6, 7 + bob, 12, 12);
+      g.fillRect(17, 12 + bob, 5, 5);
+      g.fillStyle = body;
+      g.fillRect(7, 8 + bob, 10, 10);
+      g.fillStyle = acc;
+      g.fillRect(18, 13 + bob, 3, 3);
+      g.fillRect(9, 13 + bob, 6, 4);
+    } else if (m.shape === "bird") {
+      g.fillStyle = outline;
+      g.fillRect(3, 9 + bob, 4, 6);
+      g.fillRect(17, 9 + bob, 4, 6);
+      g.fillRect(7, 5 + bob, 10, 13);
+      g.fillStyle = body;
+      g.fillRect(8, 6 + bob, 8, 11);
+      g.fillStyle = acc;
+      g.fillRect(11, 10 + bob, 2, 3);
+    } else if (m.shape === "shell") {
+      g.fillStyle = outline;
+      g.fillRect(5, 6 + bob, 14, 12);
+      g.fillStyle = body;
+      g.fillRect(6, 7 + bob, 12, 10);
+      g.fillStyle = acc;
+      g.fillRect(8, 9 + bob, 8, 5);
+    } else if (m.shape === "knight") {
+      g.fillStyle = outline;
+      g.fillRect(6, 4 + bob, 12, 15);
+      g.fillStyle = body;
+      g.fillRect(7, 5 + bob, 10, 13);
+      g.fillStyle = acc;
+      g.fillRect(7, 5 + bob, 10, 3);
+    } else if (m.shape === "ghost") {
+      g.fillStyle = outline;
+      g.fillRect(6, 5 + bob, 12, 14);
+      g.fillStyle = body;
+      g.fillRect(7, 6 + bob, 10, 12);
+      g.fillStyle = acc;
+      g.fillRect(9, 14 + bob, 6, 2);
+    } else if (m.shape === "bunny") {
+      g.fillStyle = outline;
+      g.fillRect(7, 2 + bob, 2, 6);
+      g.fillRect(15, 2 + bob, 2, 6);
+      g.fillRect(6, 8 + bob, 12, 11);
+      g.fillStyle = body;
+      g.fillRect(7, 9 + bob, 10, 9);
+      g.fillStyle = acc;
+      g.fillRect(17, 14 + bob, 3, 3);
+    } else if (m.shape === "beetle") {
+      g.fillStyle = outline;
+      g.fillRect(5, 7 + bob, 14, 11);
+      g.fillStyle = body;
+      g.fillRect(6, 8 + bob, 12, 9);
+      g.fillStyle = acc;
+      g.fillRect(11, 8 + bob, 2, 9);
+    } else if (m.shape === "cap") {
+      g.fillStyle = outline;
+      g.fillRect(4, 5 + bob, 16, 7);
+      g.fillRect(8, 12 + bob, 8, 7);
+      g.fillStyle = acc;
+      g.fillRect(5, 6 + bob, 14, 5);
+      g.fillStyle = body;
+      g.fillRect(9, 12 + bob, 6, 6);
+    } else if (m.shape === "ram") {
+      g.fillStyle = outline;
+      g.fillRect(4, 6 + bob, 3, 5);
+      g.fillRect(17, 6 + bob, 3, 5);
+      g.fillRect(6, 6 + bob, 12, 13);
+      g.fillStyle = body;
+      g.fillRect(7, 7 + bob, 10, 11);
+      g.fillStyle = acc;
+      g.fillRect(5, 7 + bob, 2, 3);
+      g.fillRect(17, 7 + bob, 2, 3);
+    } else {
+      // blob
+      g.fillStyle = outline;
+      g.fillRect(6, 7 + bob, 12, 11);
+      g.fillStyle = body;
+      g.fillRect(7, 8 + bob, 10, 9);
+      g.fillStyle = acc;
+      g.fillRect(8, 9 + bob, 3, 2);
+    }
+
+    // Augen mit Lichtreflex
+    g.fillStyle = "#ffffff";
+    g.fillRect(8, 9 + bob, 2, 2);
+    g.fillRect(14, 9 + bob, 2, 2);
+    g.fillStyle = "#0f172a";
+    g.fillRect(9, 10 + bob, 1, 1);
+    g.fillRect(14, 10 + bob, 1, 1);
+
+    // Stufe 2 (ab Level 30): zusätzliche Krone/Schulter-Akzent
+    if (stage === 2) {
+      g.fillStyle = "#fde047";
+      g.fillRect(10, 2 + bob, 4, 2);
+    }
+
+    // Extrem seltene Monster (ultrarare): funkelnde Aura, flammende Flügelspitzen & Brust-Edelstein
+    if (m.rarity === "ultrarare") {
+      g.fillStyle = "rgba(253, 224, 71, 0.35)";
+      g.fillRect(1, 3 + bob, 22, 18);
+
+      g.fillStyle = "#fde047";
+      g.fillRect(1, 5 + bob, 2, 3);
+      g.fillRect(21, 5 + bob, 2, 3);
+      g.fillRect(8, 1 + bob, 2, 2);
+      g.fillRect(14, 1 + bob, 2, 2);
+
+      // Leuchtender Energie-/Edelstein-Kern in der Mitte
+      g.fillStyle = "#ffffff";
+      g.fillRect(11, 13 + bob, 2, 2);
+      g.fillStyle = "#38bdf8";
+      g.fillRect(10, 14 + bob, 1, 1);
+      g.fillRect(13, 14 + bob, 1, 1);
+
+      // Kleine Funken rundherum
+      g.fillStyle = "#f472b6";
+      g.fillRect(3, 16 + bob, 1, 1);
+      g.fillRect(20, 16 + bob, 1, 1);
+      g.fillRect(6, 2 + bob, 1, 1);
+      g.fillRect(17, 2 + bob, 1, 1);
+    }
+
+    spriteCache.monsters[key] = c;
+    return c;
+  }
+
+  // Zeichnet ein einzelnes Kristall-Fragment passend zur Stufe (1..3)
+  function drawSingleCrystal(cx, cy, colorObj, tier, tick) {
+    if (tier <= 0) return;
+    const pulse = Math.sin(tick * 0.08) * 0.6;
+    const size = tier === 1 ? 3 : (tier === 2 ? 5 : 7);
+    const x = Math.round(cx - size / 2);
+    const y = Math.round(cy - size / 2 + pulse);
+
+    ctx.fillStyle = colorObj.dark;
+    ctx.fillRect(x, y, size, size);
+
+    ctx.fillStyle = colorObj.hex;
+    ctx.fillRect(x + 1, y, Math.max(1, size - 2), size);
+    ctx.fillRect(x, y + 1, size, Math.max(1, size - 2));
+
+    if (size >= 5) {
+      ctx.fillStyle = colorObj.light;
+      ctx.fillRect(x + 1, y + 1, Math.max(1, Math.floor(size / 2)), Math.max(1, Math.floor(size / 2)));
+    }
+  }
+
+  // Spieler steuert direkt das aktive Monster + seltene Kristalle kreisen darum
+  function drawPlayerMonsterWithCrystals(px, py, dir, frame, activeEntry, crystals, activeCrystals, tick, scaleSize = 14) {
+    const entry = activeEntry || { monsterId: 1, level: 1 };
+    const mFrame = (frame === 1 || frame === 3) ? 1 : (Math.floor(tick / 16) % 2);
+    const hop = (frame === 1 || frame === 3) ? -2 : 0;
+    const mSpr = getMonsterSprite(entry.monsterId, entry.level, mFrame);
+
+    // Leuchteffekt ab Level 50
+    if (entry.level >= MAX_LEVEL) {
+      const auraR = Math.round(scaleSize * 0.65 + Math.sin(tick * 0.12) * 1.5);
+      ctx.fillStyle = "rgba(253, 224, 71, 0.28)";
+      ctx.beginPath();
+      ctx.arc(px + scaleSize / 2, py + scaleSize / 2 + hop, auraR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Monster-Sprite zeichnen (bei Blickrichtung links leicht gespiegelt)
+    ctx.save();
+    if (dir === "left") {
+      ctx.translate(px + scaleSize, py + hop);
+      ctx.scale(-1, 1);
+      ctx.drawImage(mSpr, 0, 0, scaleSize, scaleSize);
+    } else {
+      ctx.drawImage(mSpr, px, py + hop, scaleSize, scaleSize);
+    }
+    ctx.restore();
+
+    // Kreisende seltene Kristalle (max. 3 je Farbe -> werden mit jedem Fund größer)
+    const activeList = CRYSTAL_COLORS.filter(c => crystals[c.id] > 0 && activeCrystals[c.id] !== false);
+    if (activeList.length > 0) {
+      const cx = px + scaleSize / 2;
+      const cy = py + scaleSize / 2 + hop;
+      const radiusX = scaleSize * 0.72;
+      const radiusY = scaleSize * 0.44;
+      for (let i = 0; i < activeList.length; i++) {
+        const cObj = activeList[i];
+        const tier = crystals[cObj.id];
+        const angle = tick * 0.055 + (i * Math.PI * 2) / activeList.length;
+        const ox = cx + Math.cos(angle) * radiusX;
+        const oy = cy + Math.sin(angle) * radiusY;
+        drawSingleCrystal(ox, oy, cObj, tier, tick);
+      }
+    }
+  }
+
+  buildTilesets();
+  buildChestsAndIcons();
+
+  // =========================================================================
+  // 4. WELT- & KARTENGENERATOR (18 ABSCHNITTE À 38x38, VERSCHLUNGENE WEGE)
+  // =========================================================================
+  function seededRandom(seed) {
+    let s = seed % 2147483647;
+    if (s <= 0) s += 2147483646;
+    return () => {
+      s = (s * 16807) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  const mapCache = {};
+
+  function buildSectionMap(loopNum, section) {
+    const key = `${loopNum}_${section}`;
+    if (mapCache[key]) return mapCache[key];
+
+    const rand = seededRandom(loopNum * 1009 + section * 97);
+    const world = getWorldForSection(section);
+    const tiles = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(0));
+
+    // Verschlungener S-Kurven-Pfad vom Start (links-unten) zum Ausgang (rechts-oben)
+    const startX = 3;
+    const startY = 30;
+    const exitX = GRID_W - 4;
+    const exitY = 5;
+
+    let curX = startX;
+    let curY = startY;
+    tiles[curY][curX] = 1;
+
+    // Mehrere Wegpunkte in Schlangenlinien über die 38x38-Karte legen
+    const waypoints = [
+      { x: 11, y: 24 },
+      { x: 6,  y: 16 },
+      { x: 18, y: 18 },
+      { x: 24, y: 29 },
+      { x: 31, y: 19 },
+      { x: 25, y: 10 },
+      { x: exitX, y: exitY }
+    ];
+
+    for (const wp of waypoints) {
+      while (curX !== wp.x || curY !== wp.y) {
+        const dx = wp.x - curX;
+        const dy = wp.y - curY;
+        const wave = Math.sin(curX * 0.35 + curY * 0.25 + section) > 0;
+        if (Math.abs(dx) > 0 && (Math.abs(dy) === 0 || wave)) {
+          curX += Math.sign(dx);
+        } else if (Math.abs(dy) > 0) {
+          curY += Math.sign(dy);
+        } else if (Math.abs(dx) > 0) {
+          curX += Math.sign(dx);
+        }
+        curX = Math.max(1, Math.min(GRID_W - 2, curX));
+        curY = Math.max(1, Math.min(GRID_H - 2, curY));
+        tiles[curY][curX] = 1;
+        if (curX + 1 < GRID_W - 1 && tiles[curY][curX + 1] === 0 && rand() < 0.35) {
+          tiles[curY][curX + 1] = 1;
+        }
+      }
+    }
+
+    // Randbegrenzung (Hindernisse)
+    for (let x = 0; x < GRID_W; x++) {
+      tiles[0][x] = 3;
+      tiles[GRID_H - 1][x] = 8;
+    }
+    for (let y = 0; y < GRID_H; y++) {
+      tiles[y][0] = 3;
+      tiles[y][GRID_W - 1] = 8;
+    }
+    tiles[startY][startX] = 1;
+    tiles[exitY][exitX] = 1;
+
+    // Viele unterschiedliche Bäume, Felsen, Korallen & Hindernisse verteilen
+    for (let i = 0; i < 110; i++) {
+      const ox = 2 + Math.floor(rand() * (GRID_W - 4));
+      const oy = 2 + Math.floor(rand() * (GRID_H - 4));
+      if (Math.abs(ox - startX) + Math.abs(oy - startY) < 4) continue;
+      if (Math.abs(ox - exitX) + Math.abs(oy - exitY) < 4) continue;
+      if (tiles[oy][ox] === 0) {
+        if (rand() < 0.16) tiles[oy][ox] = 4;
+        else if (rand() < 0.54) tiles[oy][ox] = 3;
+        else tiles[oy][ox] = 8;
+      }
+    }
+
+    // Bauwerke (Haus in Abschnitt 1, Kirche/Schreine/Ruinen in anderen Gebieten)
+    const bx = 9 + (section % 4) * 6;
+    const by = 11 + (section % 2) * 8;
+    let buildingClear = true;
+    for (let dy = 0; dy < 3; dy++) {
+      for (let dx = 0; dx < 4; dx++) {
+        if (tiles[by + dy][bx + dx] === 1) buildingClear = false;
+      }
+    }
+    if (buildingClear) {
+      for (let dy = 0; dy < 2; dy++) {
+        for (let dx = 0; dx < 4; dx++) {
+          tiles[by + dy][bx + dx] = 6;
+        }
+      }
+      for (let dx = 0; dx < 4; dx++) {
+        tiles[by + 2][bx + dx] = dx === 1 ? 7 : 5;
+      }
+    }
+
+    // Reichlich hohes Gras / Begegnungsfelder anlegen
+    for (let patch = 0; patch < 22; patch++) {
+      const gx = 2 + Math.floor(rand() * (GRID_W - 6));
+      const gy = 2 + Math.floor(rand() * (GRID_H - 6));
+      for (let dy = 0; dy < 3; dy++) {
+        for (let dx = 0; dx < 4; dx++) {
+          if (tiles[gy + dy][gx + dx] === 0) {
+            tiles[gy + dy][gx + dx] = 2;
+          }
+        }
+      }
+    }
+
+    // Truhen (Item-Truhen & Kristall-Truhen) auf freien begehbaren Feldern platzieren
+    const chests = [];
+    const candidateSpots = [
+      { x: 5, y: 25, kind: "item" },
+      { x: 14, y: 29, kind: "crystal" },
+      { x: 19, y: 12, kind: "item" },
+      { x: 28, y: 26, kind: "crystal" },
+      { x: 32, y: 13, kind: "item" },
+      { x: 22, y: 6, kind: "crystal" }
+    ];
+    candidateSpots.forEach((sp, idx) => {
+      let cx = sp.x;
+      let cy = sp.y;
+      if (tiles[cy][cx] !== 0 && tiles[cy][cx] !== 2) {
+        tiles[cy][cx] = 0;
+      }
+      chests.push({
+        id: `s${section}_c${idx}`,
+        x: cx,
+        y: cy,
+        kind: sp.kind
+      });
+    });
+
+    // Wenige animierte Overworld-Monster mit niedrigerer Seltenheit (common / uncommon) & normaler Fangchance
+    const lowRarityPool = MONSTERS.filter(m => m.world === world && (m.rarity === "common" || m.rarity === "uncommon"));
+    const overworldMonsters = [];
+    const overworldSpots = [
+      { x: 9, y: 22 },
+      { x: 20, y: 27 },
+      { x: 27, y: 15 }
+    ];
+    overworldSpots.forEach((spot, idx) => {
+      if (lowRarityPool.length === 0) return;
+      if (tiles[spot.y][spot.x] !== 0 && tiles[spot.y][spot.x] !== 2) {
+        tiles[spot.y][spot.x] = 0;
+      }
+      const picked = lowRarityPool[Math.floor(rand() * lowRarityPool.length)];
+      overworldMonsters.push({
+        id: `s${section}_ow${idx}`,
+        x: spot.x,
+        y: spot.y,
+        monsterId: picked.id,
+        level: Math.max(1, Math.min(MAX_LEVEL, 1 + section + Math.floor(rand() * 3)))
+      });
+    });
+
+    // Am Ende jedes 3. Abschnitts (3, 6, 9, 12, 15, 18) wartet ein Boss-/seltenes Monster mit 100% Fangchance
+    let boss = null;
+    if (section % 3 === 0) {
+      const worldMonsters = MONSTERS.filter(m => m.world === world);
+      const bossMon = worldMonsters.find(m => m.rarity === "ultrarare") || worldMonsters[worldMonsters.length - 1];
+      boss = {
+        id: `s${section}_boss`,
+        x: exitX - 1,
+        y: exitY,
+        monsterId: bossMon.id,
+        level: Math.min(MAX_LEVEL, 8 + section * 2)
+      };
+      tiles[boss.y][boss.x] = 0;
+    }
+
+    const mapObj = {
+      section,
+      world,
+      tiles,
+      startX,
+      startY,
+      exitX,
+      exitY,
+      chests,
+      overworldMonsters,
+      boss
+    };
+    mapCache[key] = mapObj;
+    return mapObj;
+  }
+
+  function isTileWalkable(map, tx, ty) {
+    if (tx < 0 || ty < 0 || tx >= GRID_W || ty >= GRID_H) return false;
+    const t = map.tiles[ty][tx];
+    if (t === 3 || t === 4 || t === 5 || t === 6 || t === 8) return false;
+    for (const ch of map.chests) {
+      if (ch.x === tx && ch.y === ty) return false;
+    }
+    if (map.boss && !state.defeatedBosses[`${state.loop}_${map.boss.id}`] && map.boss.x === tx && map.boss.y === ty) {
+      return false;
+    }
+    return true;
+  }
+
+  function enterSection(newSection, incrementLoop = false) {
+    if (incrementLoop) {
+      state.loop += 1;
+    }
+    state.section = Math.max(1, Math.min(18, newSection));
+    const map = buildSectionMap(state.loop, state.section);
+    state.px = map.startX * TILE_SIZE;
+    state.py = map.startY * TILE_SIZE;
+    state.dir = "right";
+    targetGridPos = null;
+    saveGame();
+  }
+
+  // =========================================================================
+  // 5. KAMPF- & TRUHEN-AUFGABEN (SANS-SERIF-OVERLAY)
+  // =========================================================================
+  const eduOverlay = document.getElementById("edu-overlay");
+  let mode = "title"; // "title" | "overworld" | "battle" | "chest" | "menu"
+  let menuTab = "team"; // "team" | "dex" | "crystals" | "items" | "system"
+  let dexPage = 0; // 0 oder 1 (Seiten für alle 55 Monster)
+  let teamPage = 0; // Seite für alle gefangenen Monster im Team/Aktiv-Menü
+  let selectedDexId = 1;
+  let selectedItemKey = "fang_linse";
+  let menuNotice = "";
+  let battleState = null;
+  let chestState = null;
+  let targetGridPos = null;
+  let animTick = 0;
+  let walkTimer = 0;
+  let walkFrame = 0;
+
+  function closeEduOverlay() {
+    eduOverlay.classList.remove("active");
+    eduOverlay.innerHTML = "";
+  }
+
+  function computeCatchChance(enemyMon, extraBonusPct = 0) {
+    const rInfo = RARITY_INFO[enemyMon.rarity] || RARITY_INFO.common;
+    let chance = rInfo.baseCatch;
+    const theme = WORLD_THEMES[enemyMon.world];
+    if (theme && theme.trapKey && state.items[theme.trapKey]) {
+      chance += state.items[theme.trapKey] * 5;
+    }
+    chance += extraBonusPct;
+    return Math.max(1, Math.min(100, chance));
+  }
+
+  function addOrLevelMonster(monsterId, caughtLevel = 5, levelBonus = 0) {
+    const mon = MONSTERS.find(m => m.id === monsterId) || MONSTERS[0];
+    const existingDex = state.dex[monsterId];
+    const isDuplicate = Boolean(existingDex);
+
+    let newLevel = caughtLevel;
+    if (isDuplicate) {
+      const currentTeamEntry = state.team.find(t => t.monsterId === monsterId);
+      const baseLvl = currentTeamEntry ? currentTeamEntry.level : existingDex.bestLevel;
+      newLevel = Math.min(MAX_LEVEL, baseLvl + 5 + levelBonus);
+      if (currentTeamEntry) {
+        currentTeamEntry.level = newLevel;
+      } else if (state.team.length < 6) {
+        state.team.push({ monsterId, level: newLevel });
+      } else {
+        state.team[0] = { monsterId, level: newLevel };
+      }
+      state.dex[monsterId] = {
+        caughtCount: existingDex.caughtCount + 1,
+        bestLevel: Math.max(existingDex.bestLevel, newLevel)
+      };
+    } else {
+      newLevel = Math.min(MAX_LEVEL, caughtLevel + levelBonus);
+      if (state.team.length < 6) {
+        state.team.push({ monsterId, level: newLevel });
+      } else {
+        state.team[state.team.length - 1] = { monsterId, level: newLevel };
+      }
+      state.dex[monsterId] = {
+        caughtCount: 1,
+        bestLevel: newLevel
+      };
+    }
+    return { isDuplicate, newLevel, mon };
+  }
+
+  function buildVocabQuestion() {
+    const askEnToDe = Math.random() < 0.5;
+    const idx = Math.floor(Math.random() * VOCAB_LIST.length);
+    const [en, de] = VOCAB_LIST[idx];
+    const prompt = askEnToDe ? en : de;
+    const correct = askEnToDe ? de : en;
+
+    const pool = VOCAB_LIST.map(pair => (askEnToDe ? pair[1] : pair[0])).filter(v => v !== correct);
+    const uniquePool = Array.from(new Set(pool));
+    const options = [correct];
+    while (options.length < 4 && uniquePool.length > 0) {
+      const pickIdx = Math.floor(Math.random() * uniquePool.length);
+      options.push(uniquePool.splice(pickIdx, 1)[0]);
+    }
+    options.sort(() => Math.random() - 0.5);
+
+    return {
+      typeLabel: askEnToDe ? "Englisch → Deutsch" : "Deutsch → Englisch",
+      prompt,
+      correct,
+      options,
+      explain: `„${en}“ bedeutet auf Deutsch „${de}“.`
+    };
+  }
+
+  function startBattle(enemyMonsterId, enemyLevel, isBoss = false, overworldMonsterId = null) {
+    const enemyMon = MONSTERS.find(m => m.id === enemyMonsterId) || MONSTERS[0];
+    const rInfo = RARITY_INFO[enemyMon.rarity] || RARITY_INFO.common;
+    const playerEntry = state.team[state.companionIndex] || state.team[0] || { monsterId: state.starterSelection, level: 5 };
+
+    mode = "battle";
+    battleState = {
+      enemyMon,
+      enemyLevel,
+      isBoss,
+      overworldMonsterId,
+      enemyHp: rInfo.enemyHp,
+      enemyMaxHp: rInfo.enemyHp,
+      playerEntry,
+      playerHp: 2, // Hält 2 falsche Antworten aus
+      playerMaxHp: 2,
+      extraCatchBonus: 0,
+      question: buildVocabQuestion(),
+      phase: "question", // "question" | "throwing" | "done"
+      feedback: null,
+      throwProgress: 0,
+      catchSuccess: false,
+      caughtAndContained: false,
+      catchResultMsg: ""
+    };
+    renderEduBattle();
+  }
+
+  function renderEduBattle() {
+    if (!battleState || mode !== "battle") {
+      closeEduOverlay();
+      return;
+    }
+    const bs = battleState;
+    const rInfo = RARITY_INFO[bs.enemyMon.rarity];
+    const effChance = bs.isBoss ? 100 : computeCatchChance(bs.enemyMon, bs.extraCatchBonus);
+
+    eduOverlay.classList.add("active");
+    let html = `<div class="edu-card">`;
+    html += `<div class="edu-header">
+      <span>Kampf · ${bs.enemyMon.name} (Lv.${bs.enemyLevel})</span>
+      <span>Gegner-LP: ${bs.enemyHp}/${bs.enemyMaxHp} · Eigene LP: ${bs.playerHp}/${bs.playerMaxHp} · Fang: ${effChance}%</span>
+    </div>`;
+
+    if (bs.phase === "question") {
+      html += `<div class="edu-sub">Aufgabe (${bs.question.typeLabel}) · Seltenheit: <span style="color:${rInfo.color}">●</span> ${rInfo.label}</div>`;
+      html += `<div class="edu-prompt">„${bs.question.prompt}“</div>`;
+      html += `<div class="edu-options">`;
+      bs.question.options.forEach((opt, i) => {
+        html += `<button class="edu-opt-btn" data-opt-idx="${i}">${opt}</button>`;
+      });
+      html += `</div>`;
+
+      // Schnelle Item-Nutzung im Kampf (Sternenbeere, Fang-Linse, Prisma-Linse)
+      const berryCount = state.items.sternenbeere || 0;
+      const lens1Count = state.items.fang_linse || 0;
+      const lens2Count = state.items.prisma_linse || 0;
+      html += `<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">`;
+      if (berryCount > 0 && bs.playerHp < bs.playerMaxHp) {
+        html += `<button class="edu-opt-btn" style="padding:6px 10px;font-size:12px;" data-battle-item="sternenbeere">Sternenbeere (${berryCount}) · +1 LP</button>`;
+      }
+      if (lens1Count > 0) {
+        html += `<button class="edu-opt-btn" style="padding:6px 10px;font-size:12px;" data-battle-item="fang_linse">Fang-Linse (${lens1Count}) · +5%</button>`;
+      }
+      if (lens2Count > 0) {
+        html += `<button class="edu-opt-btn" style="padding:6px 10px;font-size:12px;" data-battle-item="prisma_linse">Prisma-Linse (${lens2Count}) · +15%</button>`;
+      }
+      html += `</div>`;
+    } else if (bs.phase === "throwing") {
+      html += `<div class="edu-prompt">Fangversuch läuft …</div>`;
+      html += `<div class="edu-sub">Die Kristall-Kapsel wackelt (${effChance}% Chance) …</div>`;
+    } else if (bs.phase === "done") {
+      html += `<div class="edu-prompt">${bs.catchResultMsg}</div>`;
+      html += `<div class="edu-sub">Gleich geht es automatisch weiter auf der Karte …</div>`;
+    }
+
+    if (bs.feedback) {
+      html += `<div class="edu-feedback ${bs.feedback.good ? "good" : "bad"}">${bs.feedback.text}</div>`;
+    }
+
+    html += `</div>`;
+    eduOverlay.innerHTML = html;
+
+    eduOverlay.querySelectorAll("[data-opt-idx]").forEach(btn => {
+      btn.addEventListener("click", () => handleBattleAnswer(Number(btn.dataset.optIdx)));
+    });
+    eduOverlay.querySelectorAll("[data-battle-item]").forEach(btn => {
+      btn.addEventListener("click", () => useBattleItem(btn.dataset.battleItem));
+    });
+  }
+
+  function useBattleItem(itemKey) {
+    if (!battleState || battleState.phase !== "question") return;
+    if ((state.items[itemKey] || 0) <= 0) return;
+
+    if (itemKey === "sternenbeere") {
+      state.items.sternenbeere -= 1;
+      battleState.playerHp = Math.min(battleState.playerMaxHp, battleState.playerHp + 1);
+      battleState.feedback = { good: true, text: "Sternenbeere benutzt! Dein Monster hat +1 LP erhalten." };
+    } else if (itemKey === "fang_linse") {
+      state.items.fang_linse -= 1;
+      battleState.extraCatchBonus += 5;
+      battleState.feedback = { good: true, text: "Fang-Linse aktiviert! +5% Fangchance für diesen Versuch." };
+    } else if (itemKey === "prisma_linse") {
+      state.items.prisma_linse -= 1;
+      battleState.extraCatchBonus += 15;
+      battleState.feedback = { good: true, text: "Prisma-Linse aktiviert! +15% Fangchance für diesen Versuch." };
+    }
+    saveGame();
+    renderEduBattle();
+  }
+
+  function handleBattleAnswer(idx) {
+    if (!battleState || battleState.phase !== "question") return;
+    const bs = battleState;
+    const chosen = bs.question.options[idx];
+    const isCorrect = chosen === bs.question.correct;
+
+    if (isCorrect) {
+      bs.enemyHp = Math.max(0, bs.enemyHp - 1);
+      if (bs.enemyHp <= 0) {
+        bs.feedback = { good: true, text: `Richtig! ${bs.question.explain}` };
+        bs.phase = "throwing";
+        bs.throwProgress = 0;
+        renderEduBattle();
+        setTimeout(() => resolveCatchAttempt(), 950);
+      } else {
+        bs.feedback = { good: true, text: `Richtig! ${bs.question.explain} Gegner-LP sinken auf ${bs.enemyHp}.` };
+        bs.question = buildVocabQuestion();
+        renderEduBattle();
+      }
+    } else {
+      bs.playerHp = Math.max(0, bs.playerHp - 1);
+      bs.feedback = {
+        good: false,
+        text: `Falsch! Richtige Lösung: „${bs.question.correct}“. ${bs.question.explain} Dein Monster verliert 1 LP (${bs.playerHp}/${bs.playerMaxHp}).`
+      };
+      if (bs.playerHp <= 0) {
+        bs.phase = "done";
+        bs.catchResultMsg = "Dein Monster ist erschöpft! Rückzug zur Karte …";
+        renderEduBattle();
+        setTimeout(() => finishBattleAndReturn(), 1400);
+      } else {
+        bs.question = buildVocabQuestion();
+        renderEduBattle();
+      }
+    }
+  }
+
+  function resolveCatchAttempt() {
+    if (!battleState) return;
+    const bs = battleState;
+    const chance = bs.isBoss ? 100 : computeCatchChance(bs.enemyMon, bs.extraCatchBonus);
+    const roll = Math.random() * 100;
+    const caught = roll < chance;
+
+    bs.phase = "done";
+    if (caught) {
+      bs.catchSuccess = true;
+      bs.caughtAndContained = true;
+      const res = addOrLevelMonster(bs.enemyMon.id, bs.enemyLevel, 0);
+      if (bs.isBoss) {
+        state.defeatedBosses[`${state.loop}_${bs.enemyMon.id}`] = true;
+      }
+      if (bs.overworldMonsterId) {
+        state.defeatedBosses[`${state.loop}_${bs.overworldMonsterId}`] = true;
+      }
+      if (res.isDuplicate) {
+        bs.catchResultMsg = `Gefangen! ${bs.enemyMon.name} bleibt in der Kapsel · Level +5 (jetzt Lv.${res.newLevel})!`;
+      } else {
+        bs.catchResultMsg = `Gefangen! ${bs.enemyMon.name} (Lv.${res.newLevel}) bleibt sicher in der Kapsel!`;
+      }
+      saveGame();
+    } else {
+      bs.catchSuccess = false;
+      bs.caughtAndContained = false;
+      if (bs.overworldMonsterId) {
+        state.defeatedBosses[`${state.loop}_${bs.overworldMonsterId}`] = true;
+      }
+      bs.catchResultMsg = `Ausgebrochen! ${bs.enemyMon.name} ist entwischt (${chance}% Chance).`;
+    }
+    renderEduBattle();
+    setTimeout(() => finishBattleAndReturn(), 1500);
+  }
+
+  function finishBattleAndReturn() {
+    battleState = null;
+    mode = "overworld";
+    closeEduOverlay();
+    saveGame();
+  }
+
+  // Truhen-Lernaufgabe (15 englische Fragen, 2 Aufgabentypen) mit kurzer Öffnungsanimation davor
+  function startChestTask(chest) {
+    const askAnswerToQuestion = Math.random() < 0.5;
+    const qObj = CHEST_QUESTIONS[Math.floor(Math.random() * CHEST_QUESTIONS.length)];
+
+    let prompt = "";
+    let subLabel = "";
+    let options = [];
+    let correct = "";
+
+    if (askAnswerToQuestion) {
+      subLabel = "Aufgabe: Englische Frage → Passende englische Antwort";
+      prompt = qObj.q;
+      correct = qObj.correctAnswer;
+      options = [...qObj.answers];
+    } else {
+      subLabel = "Aufgabe: Deutsches Ziel → Passende englische Frage";
+      prompt = qObj.deGoal;
+      correct = qObj.q;
+      const distractors = CHEST_QUESTIONS.filter(x => x.q !== qObj.q).map(x => x.q);
+      distractors.sort(() => Math.random() - 0.5);
+      options = [correct, ...distractors.slice(0, 3)];
+    }
+
+    options.sort(() => Math.random() - 0.5);
+
+    mode = "chest";
+    chestState = {
+      chest,
+      subLabel,
+      prompt,
+      options,
+      correct,
+      explain: qObj.explain,
+      animating: true,
+      animStartTick: animTick,
+      answered: false,
+      feedback: null
+    };
+    closeEduOverlay();
+
+    setTimeout(() => {
+      if (chestState && chestState.chest.id === chest.id && mode === "chest") {
+        chestState.animating = false;
+        renderEduChest();
+      }
+    }, 650);
+  }
+
+  function renderEduChest() {
+    if (!chestState || mode !== "chest") {
+      closeEduOverlay();
+      return;
+    }
+    const cs = chestState;
+    const kindTitle = cs.chest.kind === "crystal" ? "Kristall-Truhe" : "Item-Truhe";
+
+    eduOverlay.classList.add("active");
+    let html = `<div class="edu-card">`;
+    html += `<div class="edu-header"><span>${kindTitle}</span><span>Englisch-Aufgabe</span></div>`;
+    html += `<div class="edu-sub">${cs.subLabel}</div>`;
+    html += `<div class="edu-prompt">„${cs.prompt}“</div>`;
+
+    if (!cs.answered) {
+      html += `<div class="edu-options">`;
+      cs.options.forEach((opt, i) => {
+        html += `<button class="edu-opt-btn" data-chest-opt="${i}">${opt}</button>`;
+      });
+      html += `</div>`;
+    } else {
+      html += `<div class="edu-sub">Kurze Pause – gleich geht es zurück zur Karte …</div>`;
+    }
+
+    if (cs.feedback) {
+      html += `<div class="edu-feedback ${cs.feedback.good ? "good" : "bad"}">${cs.feedback.text}</div>`;
+    }
+
+    html += `</div>`;
+    eduOverlay.innerHTML = html;
+
+    eduOverlay.querySelectorAll("[data-chest-opt]").forEach(btn => {
+      btn.addEventListener("click", () => handleChestAnswer(Number(btn.dataset.chestOpt)));
+    });
+  }
+
+  function handleChestAnswer(idx) {
+    if (!chestState || chestState.answered) return;
+    const cs = chestState;
+    const chosen = cs.options[idx];
+    const ok = chosen === cs.correct;
+    cs.answered = true;
+    state.openedChests[`${state.loop}_${cs.chest.id}`] = true;
+
+    if (ok) {
+      if (cs.chest.kind === "crystal") {
+        // Seltene Kristalle (max. 3 je Farbe -> wächst sichtbar)
+        const cObj = CRYSTAL_COLORS[Math.floor(Math.random() * CRYSTAL_COLORS.length)];
+        const prev = state.crystals[cObj.id] || 0;
+        const next = Math.min(MAX_CRYSTAL_TIER, prev + 1);
+        state.crystals[cObj.id] = next;
+        state.activeCrystals[cObj.id] = true;
+        cs.feedback = {
+          good: true,
+          text: `Richtig! Du findest ${cObj.name} (Stufe ${next}/${MAX_CRYSTAL_TIER}) – der Kristall umkreist nun dein Monster!`
+        };
+      } else {
+        // Nützliche Gegenstände (Linsen, Beeren, Lvl-Kristalle)
+        const pool = ITEMS_CATALOG.filter(it => !it.maxQty || (state.items[it.key] || 0) < it.maxQty);
+        const picked = pool[Math.floor(Math.random() * pool.length)] || ITEMS_CATALOG[0];
+        state.items[picked.key] = (state.items[picked.key] || 0) + 1;
+        cs.feedback = {
+          good: true,
+          text: `Richtig! Du erhältst: ${picked.name} (${picked.desc}).`
+        };
+      }
+    } else {
+      cs.feedback = {
+        good: false,
+        text: `Nicht ganz! Richtige Lösung: „${cs.correct}“. ${cs.explain}`
+      };
+    }
+
+    saveGame();
+    renderEduChest();
+    setTimeout(() => {
+      chestState = null;
+      mode = "overworld";
+      closeEduOverlay();
+    }, 1600);
+  }
+
+  // =========================================================================
+  // 6. BEWEGUNG, KOLLISIONEN & KARTENÜBERGÄNGE
+  // =========================================================================
+  const heldDirs = { up: false, down: false, left: false, right: false };
+
+  function tryStartStep(dir) {
+    if (mode !== "overworld" || targetGridPos) return;
+    state.dir = dir;
+    const curGx = Math.round(state.px / TILE_SIZE);
+    const curGy = Math.round(state.py / TILE_SIZE);
+    let nx = curGx;
+    let ny = curGy;
+    if (dir === "up") ny -= 1;
+    else if (dir === "down") ny += 1;
+    else if (dir === "left") nx -= 1;
+    else if (dir === "right") nx += 1;
+
+    const map = buildSectionMap(state.loop, state.section);
+
+    // Prüfe ob eine Truhe auf dem Zielfeld steht -> öffnen
+    const chestHit = map.chests.find(ch => ch.x === nx && ch.y === ny);
+    if (chestHit) {
+      if (!state.openedChests[`${state.loop}_${chestHit.id}`]) {
+        startChestTask(chestHit);
+      }
+      return;
+    }
+
+    // Prüfe ob ein Boss-Monster auf dem Zielfeld steht -> Bosskampf starten
+    if (map.boss && !state.defeatedBosses[`${state.loop}_${map.boss.monsterId}`] && map.boss.x === nx && map.boss.y === ny) {
+      startBattle(map.boss.monsterId, map.boss.level, true, map.boss.id);
+      return;
+    }
+
+    // Prüfe ob ein Overworld-Monster auf dem Zielfeld steht -> Kampf starten
+    const owHit = (map.overworldMonsters || []).find(
+      ow => !state.defeatedBosses[`${state.loop}_${ow.id}`] && ow.x === nx && ow.y === ny
+    );
+    if (owHit) {
+      startBattle(owHit.monsterId, owHit.level, false, owHit.id);
+      return;
+    }
+
+    if (!isTileWalkable(map, nx, ny)) return;
+
+    targetGridPos = { gx: nx, gy: ny };
+  }
+
+  function updateMovement() {
+    if (mode !== "overworld") return;
+
+    if (!targetGridPos) {
+      const order = ["up", "down", "left", "right"];
+      for (const d of order) {
+        if (heldDirs[d]) {
+          tryStartStep(d);
+          break;
+        }
+      }
+    }
+
+    if (targetGridPos) {
+      const destX = targetGridPos.gx * TILE_SIZE;
+      const destY = targetGridPos.gy * TILE_SIZE;
+      const speed = 2;
+
+      if (state.px < destX) state.px = Math.min(destX, state.px + speed);
+      else if (state.px > destX) state.px = Math.max(destX, state.px - speed);
+
+      if (state.py < destY) state.py = Math.min(destY, state.py + speed);
+      else if (state.py > destY) state.py = Math.max(destY, state.py - speed);
+
+      walkTimer += 1;
+      if (walkTimer % 4 === 0) {
+        walkFrame = (walkFrame + 1) % 4;
+      }
+
+      if (state.px === destX && state.py === destY) {
+        const gx = targetGridPos.gx;
+        const gy = targetGridPos.gy;
+        targetGridPos = null;
+        const map = buildSectionMap(state.loop, state.section);
+
+        // Ausgang erreicht -> nächster Abschnitt (nach 18 -> Runde +1, Abschnitt 1 mit neuen Truhen)
+        if (gx === map.exitX && gy === map.exitY) {
+          if (state.section >= 18) {
+            enterSection(1, true);
+          } else {
+            enterSection(state.section + 1, false);
+          }
+          return;
+        }
+
+        // Hohes Gras -> Begegnung mit Monster
+        if (map.tiles[gy][gx] === 2 && Math.random() < 0.24) {
+          const worldMons = MONSTERS.filter(m => m.world === map.world);
+          const pick = worldMons[Math.floor(Math.random() * worldMons.length)] || MONSTERS[0];
+          const lvl = Math.max(1, Math.min(MAX_LEVEL, 2 + state.section + Math.floor(Math.random() * 4)));
+          startBattle(pick.id, lvl, false);
+        }
+      }
+    } else {
+      walkFrame = 0;
+    }
+  }
+
+  // =========================================================================
+  // 7. RENDERING (STARTBILDSCHIRM, OVERWORLD, MENÜ)
+  // =========================================================================
+  function renderTitle() {
+    const grad = ctx.createLinearGradient(0, 0, 0, NATIVE_H);
+    grad.addColorStop(0, "#38bdf8");
+    grad.addColorStop(0.55, "#7dd3fc");
+    grad.addColorStop(1, "#86efac");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, NATIVE_W, NATIVE_H);
+
+    // Kristall-Kapsel-Logo
+    ctx.drawImage(spriteCache.logoCapsule, Math.round(NATIVE_W / 2 - 12), 10);
+
+    drawTextCentered("MONSTER QUEST", NATIVE_W / 2, 38, "#ffffff", 2, "#0f172a");
+    drawTextCentered("ENGLISH EDITION", NATIVE_W / 2, 55, "#fef08a", 1, "#0f172a");
+
+    // Starter-Auswahl (1: Coral Spinner, 2: Wave Fox, 3: Clover Ram)
+    const starters = [
+      { id: 1, label: "CORAL" },
+      { id: 2, label: "WAVE FOX" },
+      { id: 3, label: "CLOVER" }
+    ];
+    starters.forEach((st, idx) => {
+      const boxX = 18 + idx * 76;
+      const boxY = 70;
+      const selected = state.starterSelection === st.id;
+      drawPanel(boxX, boxY, 68, 46, selected ? "#fef9c3" : "#f8fafc", "#0f172a", selected ? "#d97706" : "#94a3b8");
+      const spr = getMonsterSprite(st.id, 5, Math.floor(animTick / 18) % 2);
+      ctx.drawImage(spr, boxX + 22, boxY + 4, 24, 24);
+      drawTextCentered(st.label, boxX + 34, boxY + 32, "#0f172a", 1, null);
+    });
+
+    // "Spiel starten"-Button
+    drawPanel(64, 128, 128, 22, "#16a34a", "#0f172a", "#86efac");
+    drawTextCentered("SPIEL STARTEN", NATIVE_W / 2, 136, "#ffffff", 1, "#052e16");
+
+    drawTextCentered("KLICK AUF STARTER ODER STARTEN", NATIVE_W / 2, 162, "#0f172a", 1, "#e2e8f0");
+  }
+
+  function renderBattle() {
+    // Klassischer Retro-Kampfhintergrund (Himmel, Horizont & Boden)
+    ctx.fillStyle = "#bae6fd";
+    ctx.fillRect(0, 0, NATIVE_W, 74);
+    ctx.fillStyle = "#dcfce7";
+    ctx.fillRect(0, 74, NATIVE_W, 18);
+    ctx.fillStyle = "#86efac";
+    ctx.fillRect(0, 92, NATIVE_W, NATIVE_H - 92);
+
+    // Klassische ovale Boden-Podeste für Gegner (oben rechts) und eigenes Monster (unten links)
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(156, 62, 74, 14);
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(160, 65, 66, 8);
+
+    ctx.fillStyle = "#4ade80";
+    ctx.fillRect(22, 114, 78, 16);
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(26, 118, 70, 9);
+
+    if (battleState) {
+      const bs = battleState;
+      const rInfo = RARITY_INFO[bs.enemyMon.rarity] || RARITY_INFO.common;
+
+      // Gegner-Statusbox oben links (klassischer Retro-Rahmen)
+      drawPanel(8, 8, 126, 30, "#f8fafc", "#0f172a", "#1e293b");
+      drawText(`${bs.enemyMon.name}`, 13, 12, "#0f172a", 1, null);
+      drawText(`LV.${bs.enemyLevel}`, 98, 12, "#334155", 1, null);
+      ctx.fillStyle = rInfo.color;
+      ctx.fillRect(13, 24, 5, 5);
+      drawText(`LP ${bs.enemyHp}/${bs.enemyMaxHp}`, 22, 24, "#0f172a", 1, null);
+      // Kleiner LP-Balken
+      // Gegner oben rechts auf dem Podest (bei Fangversuch wackelt die Kapsel; nach erfolgreichem Fang bleibt das Monster in der Kapsel)
+      if (bs.phase === "throwing" || bs.caughtAndContained) {
+        const wobbleX = bs.caughtAndContained ? 0 : Math.round(Math.sin(animTick * 0.45) * 4);
+        ctx.drawImage(spriteCache.logoCapsule, 181 + wobbleX, 44, 24, 24);
+      } else {
+        const eBob = Math.floor(animTick / 16) % 2 === 1 ? -1 : 0;
+        const eSpr = getMonsterSprite(bs.enemyMon.id, bs.enemyLevel, Math.floor(animTick / 16) % 2);
+        ctx.drawImage(eSpr, 176, 36 + eBob, 34, 34);
+      }
+    }
+  }
+
+  function renderChestScene() {
+    renderOverworld();
+    if (!chestState) return;
+    const map = buildSectionMap(state.loop, state.section);
+    const camX = Math.max(0, Math.min(GRID_W * TILE_SIZE - NATIVE_W, Math.round(state.px + TILE_SIZE / 2 - NATIVE_W / 2)));
+    const camY = Math.max(0, Math.min(GRID_H * TILE_SIZE - NATIVE_H, Math.round(state.py + TILE_SIZE / 2 - NATIVE_H / 2)));
+    const sx = chestState.chest.x * TILE_SIZE - camX;
+    const sy = chestState.chest.y * TILE_SIZE - camY;
+
+    if (chestState.animating) {
+      const bounce = Math.round(Math.sin((animTick - chestState.animStartTick) * 0.6) * 2);
+      const openSpr = chestState.chest.kind === "item"
+        ? spriteCache.chestItemOpen
+        : spriteCache.chestCrystalOpen;
+      ctx.drawImage(openSpr, sx, sy + bounce);
+      // Funkelnder Lichtstrahl bei Truhen-Interaktion
+      ctx.fillStyle = chestState.chest.kind === "crystal" ? "rgba(56, 189, 248, 0.55)" : "rgba(250, 204, 21, 0.55)";
+      ctx.fillRect(sx + 4, sy - 6 + bounce, 8, 6);
+    }
+  }
+
+  function renderOverworld() {
+    const map = buildSectionMap(state.loop, state.section);
+    const tSet = spriteCache.tiles[map.world];
+
+    const camX = Math.max(0, Math.min(GRID_W * TILE_SIZE - NATIVE_W, Math.round(state.px + TILE_SIZE / 2 - NATIVE_W / 2)));
+    const camY = Math.max(0, Math.min(GRID_H * TILE_SIZE - NATIVE_H, Math.round(state.py + TILE_SIZE / 2 - NATIVE_H / 2)));
+
+    const startCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+    const endCol = Math.min(GRID_W - 1, Math.ceil((camX + NATIVE_W) / TILE_SIZE));
+    const startRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+    const endRow = Math.min(GRID_H - 1, Math.ceil((camY + NATIVE_H) / TILE_SIZE));
+
+    for (let r = startRow; r <= endRow; r++) {
+      for (let c = startCol; c <= endCol; c++) {
+        const tileId = map.tiles[r][c];
+        const sx = c * TILE_SIZE - camX;
+        const sy = r * TILE_SIZE - camY;
+        let spr = tSet.floor;
+        if (tileId === 1) spr = tSet.path;
+        else if (tileId === 2) spr = tSet.tall;
+        else if (tileId === 3) spr = tSet.obs;
+        else if (tileId === 4) spr = tSet.water;
+        else if (tileId === 5) spr = tSet.wall;
+        else if (tileId === 6) spr = tSet.roof;
+        else if (tileId === 7) spr = tSet.door;
+        else if (tileId === 8) spr = tSet.obs2;
+        ctx.drawImage(spr, sx, sy);
+      }
+    }
+
+    // Ausgangs-Markierung (nächster Abschnitt)
+    const exX = map.exitX * TILE_SIZE - camX;
+    const exY = map.exitY * TILE_SIZE - camY;
+    ctx.fillStyle = "rgba(250, 204, 21, 0.35)";
+    ctx.fillRect(exX, exY, TILE_SIZE, TILE_SIZE);
+    drawText("->", exX + 2, exY + 5, "#fef08a", 1, "#0f172a");
+
+    // Truhen zeichnen
+    for (const ch of map.chests) {
+      const sx = ch.x * TILE_SIZE - camX;
+      const sy = ch.y * TILE_SIZE - camY;
+      if (sx < -TILE_SIZE || sy < -TILE_SIZE || sx > NATIVE_W || sy > NATIVE_H) continue;
+      const opened = Boolean(state.openedChests[`${state.loop}_${ch.id}`]) || (chestState && chestState.chest.id === ch.id);
+      const cSpr = ch.kind === "item"
+        ? (opened ? spriteCache.chestItemOpen : spriteCache.chestItemClosed)
+        : (opened ? spriteCache.chestCrystalOpen : spriteCache.chestCrystalClosed);
+      ctx.drawImage(cSpr, sx, sy);
+    }
+
+    // Wenige animierte Overworld-Monster mit niedrigerer Seltenheit zeichnen
+    for (const ow of (map.overworldMonsters || [])) {
+      if (state.defeatedBosses[`${state.loop}_${ow.id}`]) continue;
+      const ox = ow.x * TILE_SIZE - camX + 1;
+      const oy = ow.y * TILE_SIZE - camY + 1;
+      if (ox < -16 || oy < -16 || ox > NATIVE_W || oy > NATIVE_H) continue;
+      const oSpr = getMonsterSprite(ow.monsterId, ow.level, Math.floor(animTick / 14) % 2);
+      ctx.drawImage(oSpr, ox, oy, 14, 14);
+    }
+
+    // Boss-Monster auf der Karte (verschwindet, sobald gefangen)
+    if (map.boss && !state.defeatedBosses[`${state.loop}_${map.boss.monsterId}`]) {
+      const bx = map.boss.x * TILE_SIZE - camX + 1;
+      const by = map.boss.y * TILE_SIZE - camY + 1;
+      const bSpr = getMonsterSprite(map.boss.monsterId, 30, Math.floor(animTick / 15) % 2);
+      ctx.drawImage(bSpr, bx, by, 14, 14);
+      drawText("!", bx + 5, by - 7, "#eab308", 1, "#0f172a");
+    }
+
+    // Spieler spielt direkt als aktives Monster mit kreisenden Kristallen (identischer Dex-Sprite, 14x14)
+    const activeEntry = state.team[state.companionIndex] || state.team[0];
+    drawPlayerMonsterWithCrystals(
+      state.px - camX + 1,
+      state.py - camY + 1,
+      state.dir,
+      walkFrame,
+      activeEntry,
+      state.crystals,
+      state.activeCrystals,
+      animTick,
+      14
+    );
+
+    // Kompakte HUD-Leiste oben
+    drawPanel(2, 2, 162, 14, "#0f172a", "#020617", "#475569");
+    drawText(`R${state.loop} S${state.section}/18 ${WORLD_THEMES[map.world].name}`, 6, 6, "#fde047", 1, null);
+
+    drawPanel(212, 2, 42, 14, "#b45309", "#020617", "#fbbf24");
+    drawTextCentered("MENÜ", 233, 6, "#ffffff", 1, null);
+  }
+
+  function renderMenu() {
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, NATIVE_W, NATIVE_H);
+
+    const tabs = [
+      { id: "team", label: "TEAM" },
+      { id: "dex", label: "DEX" },
+      { id: "crystals", label: "KRIST." },
+      { id: "items", label: "ITEMS" },
+      { id: "system", label: "SAVE" }
+    ];
+
+    tabs.forEach((t, i) => {
+      const tx = 4 + i * 42;
+      const active = menuTab === t.id;
+      drawPanel(tx, 3, 40, 14, active ? "#d97706" : "#1e293b", "#020617", active ? "#fde047" : "#475569");
+      drawTextCentered(t.label, tx + 20, 7, "#ffffff", 1, null);
+    });
+
+    drawPanel(216, 3, 36, 14, "#991b1b", "#020617", "#f87171");
+    drawTextCentered("ZUR.", 234, 7, "#ffffff", 1, null);
+
+    drawPanel(4, 20, NATIVE_W - 8, NATIVE_H - 24, "#111827", "#020617", "#334155");
+
+    if (menuTab === "team") {
+      // Zeige alle bereits gefangenen Monster aus dem Dex (nicht nur auf 6 Team-Slots beschränkt)
+      const caughtIds = Object.keys(state.dex).map(Number).filter(id => MONSTERS.some(m => m.id === id));
+      for (const t of state.team) {
+        if (!caughtIds.includes(t.monsterId)) caughtIds.push(t.monsterId);
+      }
+      const perPage = 5;
+      const maxPage = Math.max(0, Math.ceil(caughtIds.length / perPage) - 1);
+      if (teamPage > maxPage) teamPage = 0;
+      const slice = caughtIds.slice(teamPage * perPage, (teamPage + 1) * perPage);
+
+      drawText(`AKTIVES MONSTER (${caughtIds.length} GEF.)`, 10, 25, "#fde047", 1, null);
+      if (maxPage > 0) {
+        drawPanel(164, 23, 82, 11, "#1e293b", "#020617", "#64748b");
+        drawTextCentered(`SEITE ${teamPage + 1}/${maxPage + 1} >`, 205, 26, "#e2e8f0", 1, null);
+      }
+
+      const activeEntry = state.team[state.companionIndex] || state.team[0];
+      const activeId = activeEntry ? activeEntry.monsterId : state.starterSelection;
+
+      slice.forEach((monId, idx) => {
+        const m = MONSTERS.find(x => x.id === monId) || MONSTERS[0];
+        const teamEntry = state.team.find(t => t.monsterId === monId);
+        const dexEntry = state.dex[monId];
+        const lvl = teamEntry ? teamEntry.level : (dexEntry ? dexEntry.bestLevel : 1);
+        const y = 36 + idx * 25;
+        const isComp = monId === activeId;
+        const rInfo = RARITY_INFO[m.rarity];
+        drawPanel(10, y, NATIVE_W - 20, 23, isComp ? "#1e3a5f" : "#1e293b", "#0f172a", isComp ? "#38bdf8" : "#334155");
+        ctx.drawImage(getMonsterSprite(monId, lvl, Math.floor(animTick / 16) % 2), 14, y + 2, 18, 18);
+        ctx.fillStyle = rInfo.color;
+        ctx.fillRect(35, y + 9, 4, 4);
+        drawText(`${m.name} LV.${lvl}/${MAX_LEVEL}`, 42, y + 8, "#ffffff", 1, null);
+        if (isComp) drawText("AKTIV", 196, y + 8, "#38bdf8", 1, null);
+      });
+    } else if (menuTab === "dex") {
+      const caughtCount = Object.keys(state.dex).length;
+
+      drawText(`DEX ${caughtCount}/55`, 10, 22, "#fde047", 1, null);
+
+      // Alle 55 Monster auf einer einzigen Seite: 11 Spalten x 5 Reihen (à 22x17 px)
+      const cols = 11;
+      MONSTERS.forEach((m, idx) => {
+        const c = idx % cols;
+        const r = Math.floor(idx / cols);
+        const x = 10 + c * 22;
+        const y = 31 + r * 17;
+        const owned = Boolean(state.dex[m.id]);
+        const isSel = selectedDexId === m.id;
+        const rInfo = RARITY_INFO[m.rarity];
+
+        ctx.fillStyle = isSel ? "#334155" : (owned ? "#1e293b" : "#090d16");
+        ctx.fillRect(x, y, 20, 15);
+        if (isSel) {
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillRect(x, y, 20, 1);
+          ctx.fillRect(x, y + 14, 20, 1);
+        }
+
+        if (owned) {
+          ctx.drawImage(getMonsterSprite(m.id, state.dex[m.id].bestLevel, Math.floor(animTick / 18) % 2), x + 2, y + 1, 12, 12);
+        } else {
+          drawText("?", x + 8, y + 4, "#475569", 1, null);
+        }
+        ctx.fillStyle = rInfo.color;
+        ctx.fillRect(x + 15, y + 10, 3, 3);
+      });
+
+      // Ausführliche Detail-Leiste unten im Dex + Vorstufe bei entwickelten Monstern
+      const selMon = MONSTERS.find(x => x.id === selectedDexId) || MONSTERS[0];
+      const selDex = state.dex[selMon.id];
+      const selR = RARITY_INFO[selMon.rarity];
+      const worldName = WORLD_THEMES[selMon.world] ? WORLD_THEMES[selMon.world].name : selMon.world;
+      const isEvolved = Boolean(selDex && selDex.bestLevel >= 15);
+      const textX = isEvolved ? 64 : 44;
+
+      drawPanel(8, 118, NATIVE_W - 16, 48, "#0f172a", "#020617", "#475569");
+      if (selDex) {
+        if (isEvolved) {
+          // Vorstufe (Stufe-0-Sprite) links + aktuelles/entwickeltes Monster daneben
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(11, 122, 22, 22);
+          ctx.drawImage(getMonsterSprite(selMon.id, 1, Math.floor(animTick / 18) % 2), 12, 123, 20, 20);
+          drawText("VOR", 13, 146, "#94a3b8", 1, null);
+
+          ctx.fillStyle = "#1e3a5f";
+          ctx.fillRect(35, 121, 26, 26);
+          ctx.drawImage(getMonsterSprite(selMon.id, selDex.bestLevel, Math.floor(animTick / 14) % 2), 36, 122, 24, 24);
+          drawText("AKT", 39, 149, "#fde047", 1, null);
+        } else {
+          ctx.drawImage(getMonsterSprite(selMon.id, selDex.bestLevel, Math.floor(animTick / 14) % 2), 12, 122, 28, 28);
+        }
+        drawText(`#${selMon.id} ${selMon.name}`, textX, 121, "#ffffff", 1, null);
+        ctx.fillStyle = selR.color;
+        ctx.fillRect(178, 122, 4, 4);
+        drawText(`${selR.label}`, 184, 121, "#e2e8f0", 1, null);
+        drawText(`WELT: ${worldName} · FANG: ${selR.baseCatch}%`, textX, 133, "#93c5fd", 1, null);
+        const inTeam = state.team.some(t => t.monsterId === selMon.id);
+        drawText(`GEF: ${selDex.caughtCount}X · LV.${selDex.bestLevel}${inTeam ? " · [AKTIV]" : ""}`, textX, 145, "#86efac", 1, null);
+      } else {
+        drawText("?", 22, 130, "#64748b", 2, null);
+        drawText(`#${selMon.id} UNBEKANNT`, 44, 121, "#cbd5e1", 1, null);
+        ctx.fillStyle = selR.color;
+        ctx.fillRect(172, 122, 5, 5);
+        drawText(`${selR.label}`, 180, 121, "#94a3b8", 1, null);
+        drawText(`GEBIET: ${worldName} · BASIS: ${selR.baseCatch}%`, 44, 133, "#94a3b8", 1, null);
+        drawText("NOCH NICHT GEFANGEN", 44, 145, "#f87171", 1, null);
+      }
+    } else if (menuTab === "crystals") {
+      drawText("SELTENE KRISTALLE (MAX 3 = GROESSER)", 10, 26, "#fde047", 1, null);
+      CRYSTAL_COLORS.forEach((cObj, idx) => {
+        const y = 38 + idx * 23;
+        const tier = state.crystals[cObj.id] || 0;
+        const on = state.activeCrystals[cObj.id] !== false;
+        drawPanel(10, y, NATIVE_W - 20, 21, "#1e293b", "#0f172a", "#334155");
+        drawSingleCrystal(23, y + 10, cObj, Math.max(1, tier), animTick);
+        drawText(`${cObj.name} (${tier}/3)`, 36, y + 7, "#ffffff", 1, null);
+        drawText(tier > 0 ? (on ? "[AN]" : "[AUS]") : "[LEER]", 196, y + 7, tier > 0 && on ? "#4ade80" : "#94a3b8", 1, null);
+      });
+    } else if (menuTab === "items") {
+      drawText("GEGENSTAENDE (KLICK = WAEHLEN / NUTZEN)", 10, 24, "#fde047", 1, null);
+      ITEMS_CATALOG.forEach((it, idx) => {
+        const y = 33 + idx * 10;
+        if (y + 9 > 134) return;
+        const qty = state.items[it.key] || 0;
+        const isSel = selectedItemKey === it.key;
+        const rCol = RARITY_INFO[it.rarity] ? RARITY_INFO[it.rarity].color : "#9ca3af";
+        if (isSel) {
+          ctx.fillStyle = "#1e3a5f";
+          ctx.fillRect(8, y - 1, NATIVE_W - 16, 10);
+        }
+        ctx.drawImage(spriteCache.itemIcons[it.key], 10, y, 8, 8);
+        ctx.fillStyle = rCol;
+        ctx.fillRect(20, y + 3, 3, 3);
+        drawText(`${it.name}: ${qty}`, 25, y + 1, isSel ? "#fde047" : (qty > 0 ? "#f8fafc" : "#64748b"), 1, null);
+      });
+
+      // Erklärung zum ausgewählten Gegenstand unten im Items-Tab
+      const activeIt = ITEMS_CATALOG.find(x => x.key === selectedItemKey) || ITEMS_CATALOG[0];
+      const activeR = RARITY_INFO[activeIt.rarity] || RARITY_INFO.common;
+      drawPanel(8, 138, NATIVE_W - 16, 28, "#0f172a", "#020617", "#475569");
+      ctx.fillStyle = activeR.color;
+      ctx.fillRect(12, 142, 4, 4);
+      drawText(`${activeIt.name} (${activeR.label})`, 19, 141, "#fde047", 1, null);
+      drawText(activeIt.desc.slice(0, 38), 12, 151, "#e2e8f0", 1, null);
+      if (activeIt.desc.length > 38) {
+        drawText(activeIt.desc.slice(38, 76), 12, 159, "#cbd5e1", 1, null);
+      }
+    } else if (menuTab === "system") {
+      drawText("SPIELSTAND & SYSTEM", 10, 26, "#fde047", 1, null);
+      drawPanel(14, 42, 228, 20, "#1d4ed8", "#020617", "#93c5fd");
+      drawTextCentered("EXPORT / IMPORT CODE", NATIVE_W / 2, 49, "#ffffff", 1, null);
+
+      drawPanel(14, 70, 228, 20, "#15803d", "#020617", "#86efac");
+      drawTextCentered("JETZT SPEICHERN", NATIVE_W / 2, 77, "#ffffff", 1, null);
+
+      drawPanel(14, 98, 228, 22, "#991b1b", "#020617", "#fca5a5");
+      drawTextCentered("FORTSCHRITT ZURUECKSETZEN", NATIVE_W / 2, 106, "#ffffff", 1, null);
+    }
+  }
+
+  // =========================================================================
+  // 8. EINGABEN (TASTATUR, TOUCH/KLICK, STEUERKREUZ & EXPORT/IMPORT-MODAL)
+  // =========================================================================
+  function canvasCoordsFromEvent(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = NATIVE_W / rect.width;
+    const scaleY = NATIVE_H / rect.height;
+    return {
+      x: Math.floor((ev.clientX - rect.left) * scaleX),
+      y: Math.floor((ev.clientY - rect.top) * scaleY)
+    };
+  }
+
+  canvas.addEventListener("click", (ev) => {
+    const pt = canvasCoordsFromEvent(ev);
+
+    if (mode === "title") {
+      // Starter-Auswahl (y: 70..116)
+      if (pt.y >= 70 && pt.y <= 116) {
+        if (pt.x >= 18 && pt.x <= 86) state.starterSelection = 1;
+        else if (pt.x >= 94 && pt.x <= 162) state.starterSelection = 2;
+        else if (pt.x >= 170 && pt.x <= 238) state.starterSelection = 3;
+        return;
+      }
+      // "Spiel starten" (x: 64..192, y: 128..150)
+      if (pt.x >= 64 && pt.x <= 192 && pt.y >= 128 && pt.y <= 150) {
+        state.started = true;
+        if (state.team.length === 0) {
+          state.team = [{ monsterId: state.starterSelection, level: 5 }];
+          state.dex[state.starterSelection] = { caughtCount: 1, bestLevel: 5 };
+        }
+        mode = "overworld";
+        enterSection(state.section, false);
+      }
+      return;
+    }
+
+    if (mode === "overworld") {
+      // Menü-Button oben rechts
+      if (pt.x >= 212 && pt.x <= 254 && pt.y >= 2 && pt.y <= 16) {
+        mode = "menu";
+        return;
+      }
+      // Klick/Touch auf die Karte bewegt in Richtung des Zielpunkts
+      const map = buildSectionMap(state.loop, state.section);
+      const camX = Math.max(0, Math.min(GRID_W * TILE_SIZE - NATIVE_W, Math.round(state.px + TILE_SIZE / 2 - NATIVE_W / 2)));
+      const camY = Math.max(0, Math.min(GRID_H * TILE_SIZE - NATIVE_H, Math.round(state.py + TILE_SIZE / 2 - NATIVE_H / 2)));
+      const worldX = pt.x + camX;
+      const worldY = pt.y + camY;
+      const dx = worldX - (state.px + TILE_SIZE / 2);
+      const dy = worldY - (state.py + TILE_SIZE / 2);
+      if (Math.abs(dx) > Math.abs(dy)) {
+        tryStartStep(dx > 0 ? "right" : "left");
+      } else {
+        tryStartStep(dy > 0 ? "down" : "up");
+      }
+      return;
+    }
+
+    if (mode === "menu") {
+      // Zurück-Button oben rechts
+      if (pt.x >= 216 && pt.x <= 252 && pt.y >= 3 && pt.y <= 17) {
+        mode = "overworld";
+        return;
+      }
+      // Tab-Leiste oben
+      const tabs = ["team", "dex", "crystals", "items", "system"];
+      for (let i = 0; i < tabs.length; i++) {
+        const tx = 4 + i * 42;
+        if (pt.x >= tx && pt.x <= tx + 40 && pt.y >= 3 && pt.y <= 17) {
+          menuTab = tabs[i];
+          return;
+        }
+      }
+
+      if (menuTab === "team") {
+        const caughtIds = Object.keys(state.dex).map(Number).filter(id => MONSTERS.some(m => m.id === id));
+        for (const t of state.team) {
+          if (!caughtIds.includes(t.monsterId)) caughtIds.push(t.monsterId);
+        }
+        const perPage = 5;
+        const maxPage = Math.max(0, Math.ceil(caughtIds.length / perPage) - 1);
+        if (maxPage > 0 && pt.x >= 164 && pt.x <= 246 && pt.y >= 23 && pt.y <= 34) {
+          teamPage = (teamPage + 1) % (maxPage + 1);
+          return;
+        }
+        const slice = caughtIds.slice(teamPage * perPage, (teamPage + 1) * perPage);
+        slice.forEach((monId, idx) => {
+          const y = 36 + idx * 25;
+          if (pt.x >= 10 && pt.x <= NATIVE_W - 10 && pt.y >= y && pt.y <= y + 23) {
+            let tIdx = state.team.findIndex(t => t.monsterId === monId);
+            if (tIdx === -1) {
+              const lvl = state.dex[monId] ? state.dex[monId].bestLevel : 1;
+              if (state.team.length < 6) {
+                state.team.push({ monsterId: monId, level: lvl });
+                tIdx = state.team.length - 1;
+              } else {
+                const replaceIdx = state.companionIndex < state.team.length ? state.companionIndex : 0;
+                state.team[replaceIdx] = { monsterId: monId, level: lvl };
+                tIdx = replaceIdx;
+              }
+            }
+            state.companionIndex = tIdx;
+            saveGame();
+          }
+        });
+      } else if (menuTab === "dex") {
+        // Klick in die Detailbox unten wechselt das aktive Monster, falls im Team vorhanden
+        if (pt.x >= 8 && pt.x <= NATIVE_W - 8 && pt.y >= 118 && pt.y <= 166) {
+          const teamIdx = state.team.findIndex(t => t.monsterId === selectedDexId);
+          if (teamIdx >= 0) {
+            state.companionIndex = teamIdx;
+            saveGame();
+          }
+          return;
+        }
+        const cols = 11;
+        MONSTERS.forEach((m, idx) => {
+          const c = idx % cols;
+          const r = Math.floor(idx / cols);
+          const x = 10 + c * 22;
+          const y = 31 + r * 17;
+          if (pt.x >= x && pt.x <= x + 20 && pt.y >= y && pt.y <= y + 15) {
+            selectedDexId = m.id;
+          }
+        });
+      } else if (menuTab === "crystals") {
+        CRYSTAL_COLORS.forEach((cObj, idx) => {
+          const y = 38 + idx * 23;
+          if (pt.y >= y && pt.y <= y + 21 && (state.crystals[cObj.id] || 0) > 0) {
+            state.activeCrystals[cObj.id] = state.activeCrystals[cObj.id] === false ? true : false;
+            saveGame();
+          }
+        });
+      } else if (menuTab === "items") {
+        ITEMS_CATALOG.forEach((it, idx) => {
+          const y = 33 + idx * 10;
+          if (y + 9 <= 134 && pt.y >= y - 1 && pt.y <= y + 9) {
+            selectedItemKey = it.key;
+            const qty = state.items[it.key] || 0;
+            const active = state.team[state.companionIndex] || state.team[0];
+            if (qty > 0 && active && active.level < MAX_LEVEL) {
+              if (it.key === "lvl_kristall") {
+                active.level = Math.min(MAX_LEVEL, active.level + 1);
+                state.items[it.key] -= 1;
+                saveGame();
+              } else if (it.key === "gross_lvl_kristall") {
+                active.level = Math.min(MAX_LEVEL, active.level + 5);
+                state.items[it.key] -= 1;
+                saveGame();
+              }
+            }
+          }
+        });
+      } else if (menuTab === "system") {
+        if (pt.y >= 42 && pt.y <= 62) {
+          openExportImportModal();
+        } else if (pt.y >= 70 && pt.y <= 90) {
+          saveGame();
+        } else if (pt.y >= 98 && pt.y <= 120) {
+          openResetModal();
+        }
+      }
+    }
+  });
+
+  // Tastatursteuerung (WASD & Pfeiltasten + M für Menü)
+  window.addEventListener("keydown", (ev) => {
+    const k = ev.key.toLowerCase();
+    if (k === "w" || ev.key === "ArrowUp") { heldDirs.up = true; tryStartStep("up"); }
+    else if (k === "s" || ev.key === "ArrowDown") { heldDirs.down = true; tryStartStep("down"); }
+    else if (k === "a" || ev.key === "ArrowLeft") { heldDirs.left = true; tryStartStep("left"); }
+    else if (k === "d" || ev.key === "ArrowRight") { heldDirs.right = true; tryStartStep("right"); }
+    else if (k === "m" || ev.key === "Escape") {
+      if (mode === "overworld") mode = "menu";
+      else if (mode === "menu") mode = "overworld";
+    }
+  });
+
+  window.addEventListener("keyup", (ev) => {
+    const k = ev.key.toLowerCase();
+    if (k === "w" || ev.key === "ArrowUp") heldDirs.up = false;
+    else if (k === "s" || ev.key === "ArrowDown") heldDirs.down = false;
+    else if (k === "a" || ev.key === "ArrowLeft") heldDirs.left = false;
+    else if (k === "d" || ev.key === "ArrowRight") heldDirs.right = false;
+  });
+
+  // Bildschirm-Steuerkreuz
+  document.querySelectorAll(".dpad-btn[data-dir]").forEach(btn => {
+    const dir = btn.dataset.dir;
+    const press = (e) => {
+      e.preventDefault();
+      heldDirs[dir] = true;
+      btn.classList.add("pressed");
+      tryStartStep(dir);
+    };
+    const release = () => {
+      heldDirs[dir] = false;
+      btn.classList.remove("pressed");
+    };
+    btn.addEventListener("pointerdown", press);
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+  });
+
+  document.getElementById("btn-quick-menu").addEventListener("click", () => {
+    if (mode === "overworld") mode = "menu";
+    else if (mode === "menu") mode = "overworld";
+  });
+  document.getElementById("btn-quick-dex").addEventListener("click", () => {
+    mode = "menu";
+    menuTab = "dex";
+  });
+  document.getElementById("btn-quick-crystals").addEventListener("click", () => {
+    mode = "menu";
+    menuTab = "crystals";
+  });
+  document.getElementById("btn-quick-save").addEventListener("click", () => {
+    saveGame();
+  });
+
+  // Export / Import & Zurücksetzen (ohne alert/confirm)
+  const modalBackdrop = document.getElementById("modal-backdrop");
+  const modalBox = document.getElementById("modal-box");
+
+  function closeModal() {
+    modalBackdrop.classList.remove("active");
+    modalBox.innerHTML = "";
+  }
+
+  function openExportImportModal() {
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    modalBackdrop.classList.add("active");
+    modalBox.innerHTML = `
+      <h3>Spielstand Export / Import</h3>
+      <p style="font-size:13px;color:#cbd5e1;margin:0;">Kopiere den Code zum Sichern oder füge einen gespeicherten Code zum Laden ein:</p>
+      <textarea id="save-code-area">${encoded}</textarea>
+      <div id="modal-status" style="font-size:12px;color:#fbbf24;margin-bottom:8px;"></div>
+      <div class="modal-actions">
+        <button class="modal-btn" id="btn-copy-code">Kopieren</button>
+        <button class="modal-btn primary" id="btn-import-code">Importieren</button>
+        <button class="modal-btn" id="btn-close-modal">Schließen</button>
+      </div>
+    `;
+    document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+    document.getElementById("btn-copy-code").addEventListener("click", () => {
+      const ta = document.getElementById("save-code-area");
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.getElementById("modal-status").textContent = "Code markiert / kopiert.";
+    });
+    document.getElementById("btn-import-code").addEventListener("click", () => {
+      const rawCode = document.getElementById("save-code-area").value.trim();
+      try {
+        const jsonStr = decodeURIComponent(escape(atob(rawCode)));
+        const parsed = JSON.parse(jsonStr);
+        const valid = validateAndNormalizeState(parsed);
+        if (!valid) {
+          document.getElementById("modal-status").textContent = "Ungültiger Spielstand-Code.";
+          return;
+        }
+        state = valid;
+        saveGame();
+        mode = state.started ? "overworld" : "title";
+        closeModal();
+      } catch (e) {
+        document.getElementById("modal-status").textContent = "Code konnte nicht gelesen werden.";
+      }
+    });
+  }
+
+  function openResetModal() {
+    modalBackdrop.classList.add("active");
+    modalBox.innerHTML = `
+      <h3>Fortschritt zurücksetzen und neu starten</h3>
+      <p style="font-size:13px;color:#fecaca;margin:0 0 12px 0;">Dadurch wird der gespeicherte Spielstand gelöscht und das Spiel kehrt zum Startbildschirm zurück.</p>
+      <div class="modal-actions">
+        <button class="modal-btn" id="btn-cancel-reset">Abbrechen</button>
+        <button class="modal-btn danger" id="btn-confirm-reset">Zurücksetzen</button>
+      </div>
+    `;
+    document.getElementById("btn-cancel-reset").addEventListener("click", closeModal);
+    document.getElementById("btn-confirm-reset").addEventListener("click", resetProgress);
+  }
+
+  // =========================================================================
+  // 9. RESPONSIVE SKALIERUNG (GANZZAHLIG + NEAREST-NEIGHBOR) & HAUPTSCHLEIFE
+  // =========================================================================
+  const screenFrame = document.getElementById("screen-frame");
+
+  function resizeCanvas() {
+    const availW = Math.max(120, screenFrame.clientWidth - 8);
+    const availH = Math.max(90, screenFrame.clientHeight - 8);
+    const intScale = Math.max(1, Math.floor(Math.min(availW / NATIVE_W, availH / NATIVE_H)));
+    canvas.style.width = `${NATIVE_W * intScale}px`;
+    canvas.style.height = `${NATIVE_H * intScale}px`;
+    ctx.imageSmoothingEnabled = false;
+  }
+
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+  loadGame();
+
+  function gameLoop() {
+    animTick += 1;
+    updateMovement();
+
+    ctx.imageSmoothingEnabled = false;
+    if (mode === "title") {
+      renderTitle();
+    } else if (mode === "battle") {
+      renderBattle();
+    } else if (mode === "chest") {
+      renderChestScene();
+    } else if (mode === "menu") {
+      renderMenu();
+    } else {
+      renderOverworld();
+    }
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  window.onload = () => {
+    resizeCanvas();
+    gameLoop();
+  };
+})();
+</script>
+</body>
+</html>
